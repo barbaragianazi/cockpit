@@ -1,0 +1,6 @@
+{
+  "name": "barbaragianazi-mods",
+  "owner": { "name": "Bárbara Gianazi" },
+  "description": "Mods para o Claude Code feitos por Bárbara Gianazi.",
+  "plugins": [{ "name": "cockpit", "source": "./" }]
+}

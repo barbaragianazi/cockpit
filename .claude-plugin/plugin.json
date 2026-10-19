@@ -1,0 +1,8 @@
+{
+  "name": "cockpit",
+  "version": "0.1.0",
+  "description": "Claude Cockpit: o painel de corrida do Claude Code. Pilote suas sessões sem tirar os olhos do prompt, com tempo de sessão, limite de 5h, limite semanal e uso de contexto.",
+  "author": { "name": "Bárbara Gianazi" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
