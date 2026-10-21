@@ -11,7 +11,7 @@
 Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa saber. O Claude Cockpit faz o mesmo pelo seu Claude Code: põe o painel acima do prompt, com quanto falta para o limite de 5h reiniciar, quanto da semana você já gastou e se a conversa está perto de estourar o contexto. Em vez de digitar um comando para descobrir, **os dados ficam fixos na tela**, em uma única linha:
 
 ```
-🕐 Sessão 9min   ⚡ 5h - Usados: 13%  ↻ 3h18min   📅 Semanal - Usados: 3%  ↻ 5d15h   🧠 Contexto 11%
+🕐 Sessão 9m   ⚡ 5h - Usados: 13%  ↻ 3h18   📅 Semanal - Usados: 3%  ↻ 5d15h   🧠 Contexto 11%
 ```
 
 - ⏱️ **Atualiza sozinha.** A cada 30 segundos, sem você enviar mensagem: o tempo da sessão e as contagens de reinício (`↻`) andam em tempo real.
@@ -137,9 +137,19 @@ Como escolher:
 
 ## Atualização
 
+Para atualizar na hora:
+
 ```
 claude plugin update cockpit
 ```
+
+### Atualização automática (recomendado)
+
+Marketplaces de terceiros vêm com a atualização automática **desligada**. Ligue uma vez e o Claude Cockpit passa a se atualizar sozinho a cada nova versão, no início da sessão seguinte:
+
+1. No Claude Code, abra `/plugin`.
+2. Vá até a aba de marketplaces e selecione `barbaragianazi-mods`.
+3. Ative **Enable auto-update**.
 
 ## Remoção
 

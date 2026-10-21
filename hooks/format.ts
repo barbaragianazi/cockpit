@@ -11,10 +11,10 @@ export const formatDuration = (ms: number) => {
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = minutes % 60
 
-  if (days > 0) return `${days}d ${hours}h`
-  if (hours > 0) return `${hours}h ${String(rest).padStart(2, '0')}min`
+  if (days > 0) return `${days}d${hours}h`
+  if (hours > 0) return `${hours}h${String(rest).padStart(2, '0')}`
 
-  return `${rest}min`
+  return `${rest}m`
 }
 
 /** Troca espaços por espaços sem quebra, para que um bloco nunca se parta no meio. */

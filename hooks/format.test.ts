@@ -3,11 +3,12 @@ import { expect, test } from 'claude-code/testing'
 import { colorFor, formatDuration, solid } from './format'
 
 test('formatDuration', () => {
-  expect(formatDuration(0)).toBe('0min')
-  expect(formatDuration(9 * 60000)).toBe('9min')
-  expect(formatDuration(198 * 60000)).toBe('3h 18min')
-  expect(formatDuration((5 * 1440 + 15 * 60) * 60000)).toBe('5d 15h')
-  expect(formatDuration(-5000)).toBe('0min')
+  expect(formatDuration(0)).toBe('0m')
+  expect(formatDuration(9 * 60000)).toBe('9m')
+  expect(formatDuration(198 * 60000)).toBe('3h18')
+  expect(formatDuration(185 * 60000)).toBe('3h05')
+  expect(formatDuration((5 * 1440 + 15 * 60) * 60000)).toBe('5d15h')
+  expect(formatDuration(-5000)).toBe('0m')
 })
 
 test('colorFor', () => {
