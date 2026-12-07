@@ -8,10 +8,10 @@
   <img src="docs/img/desktop-cores.png" alt="Claude Cockpit acima do prompt no app desktop do Claude Code" width="780">
 </p>
 
-Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa saber. O Claude Cockpit faz o mesmo pelo seu Claude Code: põe o painel acima do prompt, com quanto falta para o limite de 5h reiniciar, quanto da semana você já gastou e se a conversa está perto de estourar o contexto. Em vez de digitar um comando para descobrir, **os dados ficam fixos na tela**, em uma única linha:
+Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa saber. O Claude Cockpit faz o mesmo pelo seu Claude Code: põe o painel acima do prompt, com quanto falta para o limite de 5h reiniciar, quanto da semana você já gastou, se a conversa está perto de estourar o contexto e **qual conta do Claude está ativa** (pessoal ou corporativa). Em vez de digitar um comando para descobrir, **os dados ficam fixos na tela**, em uma única linha:
 
 ```
-🕐 Sessão 9m   ⚡ 5h - Usados: 13%  ↻ 3h18   📅 Semanal - Usados: 3%  ↻ 5d15h   🧠 Contexto 11%
+🕐 Sessão 9m   ⚡ 5h 13% ↻ 3h18   📅 Semanal 3% ↻ 5d15h   🧠 Contexto 11%   👤 Pessoal
 ```
 
 - ⏱️ **Atualiza sozinha.** A cada 30 segundos, sem você enviar mensagem: o tempo da sessão e as contagens de reinício (`↻`) andam em tempo real.
@@ -54,6 +54,7 @@ Quebra em duas linhas, sem partir nenhum bloco no meio:
 | ⚡ 5h | Percentual usado do limite de 5 horas e quando ele reinicia (`↻`) |
 | 📅 Semanal | Percentual usado do limite semanal e quando ele reinicia (`↻`) |
 | 🧠 Contexto | Quanto da janela de contexto já foi preenchida |
+| 👤 Pessoal / 💼 Corporativa | A conta do Claude que está ativa. Clique para ver os detalhes (veja [Conta ativa](#conta-ativa)) |
 
 ## Onde funciona
 
@@ -69,11 +70,13 @@ Em todos eles o painel é **responsivo**: ele se ajusta à largura da janela, en
 
 A barra se adapta à largura disponível:
 
-- **100 colunas ou mais:** tudo em uma linha.
-- **De 78 a 99 colunas:** duas linhas (limites em cima; sessão e contexto embaixo).
-- **Menos de 78 colunas:** um item por linha.
+- **Cerca de 108 colunas ou mais:** tudo em uma linha.
+- **De cerca de 74 a 107 colunas:** duas linhas (limites em cima; sessão, contexto e conta embaixo).
+- **Menos que isso:** um item por linha.
 
-Os blocos nunca se partem no meio, e tudo fica centralizado. No VS Code, que não informa a largura real, os itens simplesmente quebram conforme o espaço, em pares quando possível.
+(Os números já descontam o espaço do nome da conta, 18 colunas.)
+
+Os blocos nunca se partem no meio, e tudo fica centralizado, com o mesmo espaço entre os itens. Os rótulos e os percentuais ficam em negrito. No VS Code, que não informa a largura real, os itens simplesmente quebram conforme o espaço, em pares quando possível.
 
 ## Cores
 
@@ -86,6 +89,36 @@ Os percentuais mudam de cor conforme o uso:
 | 90% ou mais | vermelho `#ef4444` |
 
 As cores e os limites ficam em [`hooks/format.ts`](hooks/format.ts) (`COLORS` e `LEVELS`).
+
+## Conta ativa
+
+A faixa mostra a conta do Claude em uso, para você nunca misturar a conta pessoal com a corporativa:
+
+- **👤 Pessoal** (planos Pro, Max, Free) ou **💼 Corporativa** (planos Team, Enterprise). O tipo vem do plano da assinatura; plano desconhecido aparece como **Conta Claude**, sem chute.
+- Outros estados, sempre honestos: **Lendo conta…**, **Sem login**, **Conta via API** (uso por API ou terceiros, que o Cockpit não identifica) e **Não verificada** (a leitura falhou ou ficou velha, com mais de 10 minutos). Uma conta antiga nunca é mostrada como confirmada.
+- **Clique no nome** para abrir o painel lateral: organização, plano, e-mail (mascarado, com botão *revelar*), há quanto tempo foi lida e *atualizar*.
+- O painel só **orienta** como trocar de conta ou sair (`/logout` e `/login`). O Cockpit não faz login nem logout.
+
+**Como funciona:** o Cockpit roda `claude auth status` (a própria CLI do Claude Code) no início da sessão, a cada 5 minutos (só se a leitura estiver velha), ao fim de cada resposta e logo depois de `/login` ou `/logout`. Não guarda tokens nem senhas e não envia o e-mail a ninguém.
+
+**Limites:**
+
+- No terminal, abra o Claude em uma **pasta de projeto**. Em pastas do sistema (como `C:WindowsSystem32`) a leitura falha e a conta aparece como *Não verificada*.
+- No Windows, o `claude` instalado pelo npm é um atalho `.cmd`; o Cockpit tenta também por `cmd /c` automaticamente.
+- A conta vale para todas as sessões abertas. Depois de trocar, reinicie as sessões.
+- Não há foto da conta (a CLI não fornece).
+
+## Visual novo do Claude no VS Code (importante ao reinstalar)
+
+A extensão do Claude Code no VS Code tem um *visual novo*, ligado pela configuração `claudeCode.newLook`. Ele foi usado e aprovado com o Cockpit, e o layout da faixa foi ajustado para ele. Se você reinstalar o VS Code ou a extensão, ou usar outro computador, repita:
+
+1. Abra as configurações do VS Code (`Ctrl+,`) e procure por `claudeCode.newLook`.
+2. Marque a opção (ela só existe nas configurações de **usuário**; o padrão é desligada).
+3. Rode **Developer: Reload Window** (`Ctrl+Shift+P`).
+
+O que muda com ele ligado: os botões ficam sem moldura (o botão da conta no VS Code é a exceção e mantém a moldura, para não ganhar sublinhado), e o botão principal (ex.: *Submit Answer*) usa um tom neutro em vez do verde do tema. Isso é da extensão, não do Cockpit. Com a opção desligada, o Cockpit continua funcionando; só a aparência dos botões muda.
+
+**Rótulo "From the cockpit plugin":** o texto pequeno acima da faixa no VS Code é colocado pela própria extensão em qualquer plugin e não dá para esconder.
 
 ## Instalação
 
@@ -181,10 +214,10 @@ Para ligar de novo: `claude plugin enable cockpit`.
 
 ## Importante saber
 
-- **Limites de 5h e semanal exigem assinatura.** Eles só aparecem para quem usa o Claude Code com uma assinatura (Pro, Max etc.). Sem assinatura, o Claude Code não informa esses limites e a barra mostra apenas **Sessão** e **Contexto**.
-- **"Aguardando dados":** logo no início de uma sessão, antes da primeira resposta, o Claude Code ainda não informou os limites e o contexto. A barra mostra "aguardando dados" até lá.
+- **Limites de 5h e semanal exigem assinatura.** Eles só aparecem para quem usa o Claude Code com uma assinatura (Pro, Max etc.). Sem assinatura, o Claude Code não informa esses limites e a barra mostra apenas **Sessão** e **Contexto** (a conta é identificada só para assinaturas).
+- **"Aguardando":** logo no início de uma sessão, antes da primeira resposta, o Claude Code ainda não informou os limites e o contexto. A barra mostra "aguardando" até lá.
 - **Não existe limite de tempo de sessão.** O tempo da sessão é só informativo; os limites de verdade são os de 5h e semanal.
-- **Idioma:** os textos da barra estão em **português** e não há opção de idioma por enquanto. Para trocar, edite os rótulos em [`hooks/register.tsx`](hooks/register.tsx) ("Sessão", "Usados", "Semanal", "Contexto").
+- **Idioma:** os textos da barra estão em **português** e não há opção de idioma por enquanto. Para trocar, edite os rótulos em [`hooks/register.tsx`](hooks/register.tsx) ("Sessão", "Semanal", "Contexto") e em [`hooks/account.ts`](hooks/account.ts) (nomes da conta).
 - **Emojis:** a aparência depende da fonte do seu ambiente. Se algum emoji ficar desalinhado, troque-o em `hooks/register.tsx`.
 
 ## Se a barra sumir
