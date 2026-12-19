@@ -264,9 +264,10 @@ export const register: Register = on => {
     )
 
     // Tudo agrupado no centro, com o mesmo espaço entre os itens.
-    // A extensão do VS Code informa uma largura fixa que não acompanha o redimensionamento;
-    // ali o próprio layout quebra os itens conforme o espaço real.
-    return e.surface === 'vscode' ? (
+    // O VS Code e o app desktop não informam a largura real em colunas de texto (no desktop
+    // isso deixava a faixa em duas linhas com espaço de sobra); ali o próprio layout quebra
+    // os itens conforme o espaço real. Só o terminal decide por colunas.
+    return e.surface !== 'terminal' ? (
       <Box width="100%" flexWrap="wrap" justifyContent="center" alignItems="center" columnGap={4}>
         {[session, five, week, context, accountItem].filter(Boolean)}
       </Box>

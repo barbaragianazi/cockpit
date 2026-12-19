@@ -68,7 +68,7 @@ Em todos eles o painel é **responsivo**: ele se ajusta à largura da janela, en
 
 ## Layout responsivo
 
-A barra se adapta à largura disponível:
+A barra se adapta à largura disponível. Os limites abaixo valem para o terminal; no app desktop e no VS Code o layout quebra sozinho.
 
 - **Cerca de 108 colunas ou mais:** tudo em uma linha.
 - **De cerca de 74 a 107 colunas:** duas linhas (limites em cima; sessão, contexto e conta embaixo).
@@ -76,7 +76,7 @@ A barra se adapta à largura disponível:
 
 (Os números já descontam o espaço do nome da conta, 18 colunas.)
 
-Os blocos nunca se partem no meio, e tudo fica centralizado, com o mesmo espaço entre os itens. Os rótulos e os percentuais ficam em negrito. No VS Code, que não informa a largura real, os itens simplesmente quebram conforme o espaço, em pares quando possível.
+Os blocos nunca se partem no meio, e tudo fica centralizado, com o mesmo espaço entre os itens. Os rótulos e os percentuais ficam em negrito. No app desktop e no VS Code, que não informam a largura real em colunas, os itens simplesmente quebram conforme o espaço: uma linha quando cabe, duas quando não.
 
 ## Cores
 
