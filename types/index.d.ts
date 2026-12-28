@@ -1,6 +1,16 @@
 /** Os itens da faixa que podem ser ocultados. */
 export type ItemId = 'sessao' | 'cinco-horas' | 'semanal' | 'contexto' | 'conta'
 
+/** Em que ponto está o pedido de compactar feito pelo painel do contexto. */
+export type CompactState = {
+  step: 'idle' | 'confirm' | 'running' | 'done' | 'failed'
+  /** Tokens antes e depois, quando o Claude Code informa. */
+  before?: number
+  after?: number
+  /** Por que não compactou, quando o Claude Code diz. */
+  reason?: string
+}
+
 /** Tipo da conta, como o Cockpit a chama: vem do plano da assinatura. */
 export type Kind = 'personal' | 'work' | 'unknown'
 
@@ -30,6 +40,7 @@ declare module 'claude-code' {
       account: Shaped<AccountState>
       revealEmail: boolean
       hidden: Shaped<ItemId[]>
+      compact: Shaped<CompactState>
     }
   }
 }

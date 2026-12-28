@@ -18,7 +18,7 @@ Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa 
 - 🚦 **Cores que avisam.** Azul, amarelo e vermelho mostram de relance se você está tranquilo ou perto do limite.
 - 📐 **Se adapta à janela.** Uma linha quando há espaço, duas ou mais quando a janela é estreita.
 - 🖥️ **Funciona onde você usa.** Terminal, app desktop e extensão do VS Code.
-- ⚙️ **Do seu jeito.** Clique na engrenagem e escolha o que aparece. [Veja como](#personalizar).
+- ⚙️ **Do seu jeito.** Clique na engrenagem para escolher o que aparece, compactar a conversa e ver a conta. [Veja como](#personalizar).
 - 📦 **Largada em um comando.** [Veja como](#instalação).
 
 ## Como fica
@@ -55,15 +55,21 @@ Quebra em duas linhas, sem partir nenhum bloco no meio:
 | ⚡ 5h | Percentual usado do limite de 5 horas e quando ele reinicia (`↻`) |
 | 📅 Semanal | Percentual usado do limite semanal e quando ele reinicia (`↻`) |
 | 🧠 Contexto | Quanto da conversa já ocupa a janela em que o Claude Code compacta (veja [Contexto](#contexto)) |
-| 👤 Pessoal / 💼 Corporativa | A conta do Claude que está ativa. Clique para ver os detalhes (veja [Conta ativa](#conta-ativa)) |
+| 👤 Pessoal / 💼 Corporativa | A conta do Claude que está ativa (veja [Conta ativa](#conta-ativa)) |
 
 ## Personalizar
 
-Clique em **⚙️** no fim da faixa (ou digite `/cockpit`) e marque o que quer ver: Sessão, 5h, Semanal, Contexto e Conta.
+Clique em **⚙️** no fim da faixa (ou digite `/cockpit`) para abrir o painel lateral. Outro clique fecha. Ele tem três blocos:
+
+- **Itens exibidos:** marque o que quer ver na faixa: Sessão, 5h, Semanal, Contexto e Conta.
+- **Contexto:** o uso em tokens e o botão **Compactar agora** (veja [Contexto](#contexto)).
+- **Tipo de conta:** os detalhes da conta e como trocar (veja [Conta ativa](#conta-ativa)).
+
+Sobre os itens exibidos:
 
 - A faixa muda na hora, e a escolha vale para as próximas sessões, em todos os ambientes do mesmo computador. Outras sessões abertas se ajustam em até 30 segundos.
-- A engrenagem fica sempre visível, mesmo com tudo oculto. **Mostrar tudo** volta ao padrão.
-- Com a Conta oculta, o Cockpit deixa de consultá-la.
+- A engrenagem fica sempre visível, mesmo com tudo oculto.
+- Com a Conta oculta, o Cockpit só a consulta quando você abre o painel.
 
 ## Onde funciona
 
@@ -103,6 +109,13 @@ No **Contexto**, a cor segue a proximidade da compactação, então pode mudar a
 
 O percentual é calculado sobre a janela em que o Claude Code compacta a conversa, que pode ser menor que a capacidade do modelo. Exemplo: com 363,5 mil tokens em um modelo de 1M que compacta em uma janela de 400 mil, o Cockpit mostra **91%**, não 36%.
 
+No painel da engrenagem, o bloco **Contexto** mostra:
+
+- **Uso:** tokens usados, tamanho da janela e em que ponto o Claude Code compacta sozinho.
+- **Compactar agora:** resume a conversa para liberar espaço, como o `/compact`. Pede confirmação e só fica disponível quando o Claude não está respondendo. Os detalhes antigos da conversa somem; seus arquivos não mudam.
+
+Como o percentual é calculado:
+
 - A janela é detectada automaticamente.
 - A compactação começa um pouco antes de a janela encher. Por isso a cor fica amarela a 70% e vermelha a 90% **do ponto de compactação**.
 - Se o Claude Code não informar essa janela, o percentual volta a ser sobre a capacidade do modelo.
@@ -113,7 +126,7 @@ A faixa mostra a conta do Claude em uso, para você nunca misturar a conta pesso
 
 - **👤 Pessoal** (planos Pro, Max, Free) ou **💼 Corporativa** (planos Team, Enterprise). O tipo vem do plano da assinatura; plano desconhecido aparece como **Conta Claude**, sem chute.
 - Outros estados, sempre honestos: **Lendo conta…**, **Sem login**, **Conta via API** (uso por API ou terceiros, que o Cockpit não identifica) e **Não verificada** (a leitura falhou ou ficou velha, com mais de 10 minutos). Uma conta antiga nunca é mostrada como confirmada.
-- **Clique no nome** para abrir o painel lateral: organização, plano, e-mail (mascarado, com botão *revelar*), há quanto tempo foi lida e *atualizar*.
+- No painel da engrenagem, o bloco **Tipo de conta** mostra: organização, plano, e-mail (mascarado, com botão *revelar*), há quanto tempo foi lida e *atualizar*.
 - O painel só **orienta** como trocar de conta ou sair (`/logout` e `/login`). O Cockpit não faz login nem logout.
 
 **Como funciona:** o Cockpit roda `claude auth status` (a própria CLI do Claude Code) no início da sessão, a cada 5 minutos (só se a leitura estiver velha), ao fim de cada resposta e logo depois de `/login` ou `/logout`. Não guarda tokens nem senhas e não envia o e-mail a ninguém.
@@ -134,7 +147,7 @@ A extensão do Claude Code no VS Code tem um *visual novo*, ligado pela configur
 2. Marque a opção (ela só existe nas configurações de **usuário**; o padrão é desligada).
 3. Rode **Developer: Reload Window** (`Ctrl+Shift+P`).
 
-O que muda com ele ligado: os botões ficam sem moldura (o botão da conta no VS Code é a exceção e mantém a moldura, para não ganhar sublinhado), e o botão principal (ex.: *Submit Answer*) usa um tom neutro em vez do verde do tema. Isso é da extensão, não do Cockpit. Com a opção desligada, o Cockpit continua funcionando; só a aparência dos botões muda.
+O que muda com ele ligado: os botões ficam sem moldura (a engrenagem no VS Code é a exceção e mantém a moldura, para não ganhar sublinhado), e o botão principal (ex.: *Submit Answer*) usa um tom neutro em vez do verde do tema. Isso é da extensão, não do Cockpit. Com a opção desligada, o Cockpit continua funcionando; só a aparência dos botões muda.
 
 **Rótulo "From the cockpit plugin":** o texto pequeno acima da faixa no VS Code é colocado pela própria extensão em qualquer plugin e não dá para esconder.
 

@@ -17,5 +17,18 @@ export const formatDuration = (ms: number) => {
   return `${rest}m`
 }
 
+/** Tokens como se fala: 312.200 vira "312 mil"; 1.000.000, "1 milhão". */
+export const formatTokens = (tokens: number) => {
+  if (tokens < 1000) return String(Math.max(0, Math.round(tokens)))
+
+  const thousands = Math.round(tokens / 1000)
+
+  if (thousands < 1000) return `${thousands} mil`
+
+  const millions = Math.round(thousands / 100) / 10
+
+  return `${String(millions).replace('.', ',')} ${millions < 2 ? 'milhão' : 'milhões'}`
+}
+
 /** Troca espaços por espaços sem quebra, para que um bloco nunca se parta no meio. */
 export const solid = (text: string) => text.replace(/ /g, '\u00A0')

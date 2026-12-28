@@ -22,11 +22,11 @@ import {
   planLabel,
   viewOf,
 } from './account'
-import { contextOf } from './context'
-import { colorFor, formatDuration, solid } from './format'
+import { contextOf, detailsOf } from './context'
+import { colorFor, formatDuration, formatTokens, solid } from './format'
 import { ITEMS, layoutFor, parseHidden, toggled } from './items'
 import type { Measure } from './items'
-import type { AccountState, ItemId } from '../types'
+import type { AccountState, CompactState, ItemId } from '../types'
 
 const tick = atom({ plugin: 'cockpit', key: 'tick' } as const, 0)
 const account = atom({ plugin: 'cockpit', key: 'account' } as const, LOADING, {
@@ -36,10 +36,15 @@ const revealEmail = atom({ plugin: 'cockpit', key: 'revealEmail' } as const, fal
 
 const hidden = atom({ plugin: 'cockpit', key: 'hidden' } as const, [], { shape: 'hidden-1' })
 
-const PANE = 'conta'
-const SETTINGS_PANE = 'personalizar'
+const IDLE: CompactState = { step: 'idle' }
+const compact = atom({ plugin: 'cockpit', key: 'compact' } as const, IDLE, { shape: 'compact-1' })
+
+const PANE = 'personalizar'
 /** Onde a escolha fica guardada entre as sessões. */
 const HIDDEN_KEY = 'hidden'
+
+/** Quantos traços tem a barrinha de uso do painel. */
+const BAR = 15
 
 const REFRESH_MS = 30_000
 
@@ -54,6 +59,9 @@ const COMMANDS: readonly (readonly string[])[] = [
 
 let generation = 0
 let isReading = false
+let isCompacting = false
+/** O resultado da última compactação da conversa, como o Claude Code a informou. */
+let lastCompaction: CompactState | null = null
 
 /** O executável que vem na extensão do VS Code, para quem não tem `claude` no PATH. */
 async function bundledCommand($: EngineInterface): Promise<readonly string[] | null> {
@@ -185,52 +193,68 @@ async function toggleItem($: EngineInterface, id: ItemId) {
   if (id === 'conta' && !(await read($, hidden)).includes('conta')) void refreshAccount($, true)
 }
 
-async function showAll($: EngineInterface) {
-  const hadAccount = !(await read($, hidden)).includes('conta')
-  await update($, hidden, () => [])
-  await saveHidden($)
+/** Se o Claude está respondendo ou esperando a pessoa: aí ele recusa compactar. */
+async function isBusy($: EngineInterface): Promise<boolean> {
+  try {
+    const { state } = await $.session.info()
 
-  if (!hadAccount) void refreshAccount($, true)
+    return state !== undefined && state.status !== 'idle'
+  } catch {
+    return false
+  }
 }
 
-/** Fecha o painel se ele está à vista. Atrás de outra aba, não conta: o clique o traz para a frente. */
-async function closedPane($: EngineInterface, id: string): Promise<boolean> {
-  const isShown = (await $.ui.panes()).some(pane => pane.id === id && pane.isShown)
+async function compactNow($: EngineInterface) {
+  // A trava vem antes de qualquer espera: dois cliques seguidos compactam uma vez só.
+  if (isCompacting) return
+  isCompacting = true
 
-  if (isShown) await $.ui.close({ id })
+  try {
+    lastCompaction = null
+    await update($, compact, () => ({ step: 'running' }))
 
-  return isShown
+    // `$.session.compact()` é recusado no VS Code e no app desktop; o comando vale em todos.
+    // Quem diz se deu certo é o evento `session.compact`, que chega antes de o comando voltar.
+    const ran = await $.command.run({ command: 'compact' })
+    const outcome: CompactState = lastCompaction ?? { step: 'failed', reason: ran.text }
+
+    await update($, compact, () => outcome)
+  } catch {
+    await update($, compact, () => ({ step: 'failed' }))
+  } finally {
+    isCompacting = false
+    await update($, tick, n => n + 1)
+  }
 }
 
-async function toggleSettingsPane($: EngineInterface) {
-  if (!(await closedPane($, SETTINGS_PANE))) await openSettingsPane($)
-}
-
-async function toggleAccountPane($: EngineInterface) {
-  if (!(await closedPane($, PANE))) await openAccountPane($)
-}
-
-async function openSettingsPane($: EngineInterface) {
+async function openPane($: EngineInterface) {
   await loadHidden($)
-  await $.ui.open({ id: SETTINGS_PANE, title: 'Personalizar' })
+  await update($, revealEmail, () => false)
+  // O resultado ou a pergunta de antes não valem para quem abre o painel de novo.
+  if (!isCompacting) await update($, compact, () => IDLE)
+  await $.ui.open({ id: PANE, title: 'Personalizar Cockpit' })
+  // Sem limpar a leitura anterior, para a conta não piscar na faixa a cada abertura.
+  void refreshAccount($)
+}
+
+/** Fecha o painel se ele está à vista. Atrás de outra aba, o clique o traz para a frente. */
+async function togglePane($: EngineInterface) {
+  const isShown = (await $.ui.panes()).some(pane => pane.id === PANE && pane.isShown)
+
+  if (isShown) await $.ui.close({ id: PANE })
+  else await openPane($)
 }
 
 async function registerCommand($: EngineInterface) {
   try {
     await $.command.register({
       name: 'cockpit',
-      description: 'Escolher o que aparece na faixa do Cockpit',
+      description: 'Abrir o painel do Cockpit: itens da faixa, contexto e conta',
       immediate: true,
     })
   } catch {
     // Sem o comando, a engrenagem da faixa continua funcionando.
   }
-}
-
-async function openAccountPane($: EngineInterface) {
-  await update($, revealEmail, () => false)
-  await $.ui.open({ id: PANE, title: 'Conta' })
-  void refreshAccount($, true)
 }
 
 const ERRORS = {
@@ -242,6 +266,8 @@ const ERRORS = {
 export const register: Register = on => {
   let timer: Timer | null = null
   let hasAnswered = false
+  // Depois de compactar, o uso do contexto só volta a ser informado na próxima resposta.
+  let hasUsage = false
 
   on('session.start', async ($, e, next) => {
     timer?.cancel()
@@ -250,6 +276,7 @@ export const register: Register = on => {
       void loadHidden($)
       void maybeRefresh($)
     })
+    await update($, compact, () => IDLE)
     await loadHidden($)
     await registerCommand($)
     const started = await next(e)
@@ -273,10 +300,34 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     hasAnswered = true
+    hasUsage = true
     await update($, tick, n => n + 1)
     void maybeRefresh($)
 
     return next(e)
+  })
+
+  // O painel do contexto só oferece compactar com o Claude parado.
+  on('session.state', async ($, e, next) => {
+    await update($, tick, n => n + 1)
+
+    return next(e)
+  })
+
+  // Também vale para o /compact e para a compactação automática: a faixa mostra o novo uso.
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+
+    if (e.trigger !== 'precompute' && !e.agentId) {
+      lastCompaction =
+        result.skip === undefined
+          ? { step: 'done', before: result.tokensBefore, after: result.tokensAfter }
+          : { step: 'failed', reason: result.skip }
+      if (result.skip === undefined) hasUsage = false
+      await update($, tick, n => n + 1)
+    }
+
+    return result
   })
 
   // Só observam: o login e o logout seguem pelo fluxo nativo, e uma falha daqui nunca os atrapalha.
@@ -295,9 +346,9 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'cockpit' }, async $ => {
-    await openSettingsPane($)
+    await openPane($)
 
-    return { text: 'Painel de personalização do Cockpit aberto.' }
+    return { text: 'Painel do Cockpit aberto.' }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -325,7 +376,7 @@ export const register: Register = on => {
 
     // Antes da primeira resposta o dado ainda não existe; depois dela, se faltar, o item some.
     const pending = (id: ItemId) =>
-      hasAnswered ? null : item(id, 'aguardando', <Text dimColor>aguardando</Text>)
+      (id === 'contexto' ? hasUsage : hasAnswered) ? null : item(id, 'aguardando', <Text dimColor>aguardando</Text>)
 
     const percentText = (percent: number, alert: number) => (
       <Text color={colorFor(alert)} weight="bold" bold>
@@ -367,7 +418,7 @@ export const register: Register = on => {
     const accountIcon = iconFor(view, kindOf(found))
     const accountName = labelFor(view, kindOf(found))
     const accountMeasure: Measure[] = isOn('conta')
-      ? [{ hasIcon: accountIcon !== '', label: 'Conta', value: accountName, isButton: true }]
+      ? [{ hasIcon: accountIcon !== '', label: 'Conta', value: accountName, isAccount: true }]
       : []
 
     // O VS Code e o terminal medem a faixa. A medida do app desktop não é confiável (dava
@@ -396,32 +447,24 @@ export const register: Register = on => {
       </Box>
     )
 
-    // No VS Code, só `dimColor` dá um botão discreto: sem ele vem a cor principal do tema, e
-    // `plain` é ignorado no visual padrão e sublinhado no novo.
-    const accountButton = (label: string) => (
-      <Button
-        key="account-open"
-        {...(e.surface === 'vscode' ? {} : { plain: true as const })}
-        dimColor
-        onPress={() => toggleAccountPane($)}
-      >
-        <Text weight="bold" bold>{solid(label)}</Text>
-      </Button>
+    const accountText = (label: string) => (
+      <Text key="account" weight="bold" bold>
+        {solid(label)}
+      </Text>
     )
 
     const cells: RenderChildren[] = items.map(({ id, icon, label, node }) =>
       isBlocks ? (
         block(id, icon, label, node)
       ) : (
-        <Text key={id}>
+        <Box key={id} columnGap={1} flexShrink={0} alignItems="center">
           {title(icon, label)}
-          <Text>{solid(' ')}</Text>
           {node}
-        </Text>
+        </Box>
       ),
     )
 
-    const accountFull = accountButton(`${accountIcon ? `${accountIcon} ` : ''}${accountName}`)
+    const accountFull = accountText(`${accountIcon ? `${accountIcon} ` : ''}${accountName}`)
 
     if (isOn('conta')) {
       cells.push(
@@ -429,17 +472,19 @@ export const register: Register = on => {
           ? accountFull
           : e.surface === 'vscode'
             ? block('conta', '', 'Conta', accountFull)
-            : block('conta', accountIcon || '👤', 'Conta', accountButton(accountName)),
+            : block('conta', accountIcon || '👤', 'Conta', accountText(accountName)),
       )
     }
 
+    // No VS Code, só `dimColor` dá um botão discreto: sem ele vem a cor principal do tema, e
+    // `plain` é ignorado no visual padrão e sublinhado no novo.
     const settingsButton = (
       <Button
         key="settings-open"
         {...(e.surface === 'vscode' ? {} : { plain: true as const })}
         dimColor
         label={e.surface === 'terminal' ? '⚙' : '⚙️'}
-        onPress={() => toggleSettingsPane($)}
+        onPress={() => togglePane($)}
       />
     )
 
@@ -522,70 +567,138 @@ export const register: Register = on => {
     )
   })
 
-  on('ui.render', { component: 'Pane', requestId: SETTINGS_PANE }, async ($, e) => {
-    const off = await read($, hidden)
-    const { Box, Button, Text } = $.ui.resolve(e)
-
-    return (
-      <Box flexDirection="column" gap={1} padding={1}>
-        <Box key="intro" flexDirection="column">
-          <Text bold>O que aparece na faixa</Text>
-          <Text dimColor>Clique para mostrar ou ocultar.</Text>
-        </Box>
-        <Box key="items" flexDirection="column" gap={e.surface === 'terminal' ? 0 : 1}>
-          {ITEMS.map(item => {
-            const isHidden = off.includes(item.id)
-
-            const name = `${item.icon} ${item.label}`
-
-            // A altura do botão no VS Code é fixa e aperta o texto; ali ele é só a caixa de marcar.
-            return (
-              <Box
-                key={item.id}
-                columnGap={2}
-                alignItems="center"
-              >
-                <Button
-                  key={`toggle-${item.id}`}
-                  {...(e.surface === 'vscode' ? {} : { plain: true as const })}
-                  dimColor={isHidden}
-                  label={
-                    e.surface === 'vscode'
-                      ? isHidden ? '–' : '✓'
-                      : `${isHidden ? '☐' : '☑'} ${name}`
-                  }
-                  onPress={() => toggleItem($, item.id)}
-                />
-                {e.surface === 'vscode' && <Text bold={!isHidden}>{solid(name)}</Text>}
-                <Text dimColor>{item.hint}</Text>
-              </Box>
-            )
-          })}
-        </Box>
-        {off.includes('contexto') && (
-          <Text key="warning" dimColor>
-            Sem o Contexto, você não vê quando a conversa está perto de ser compactada.
-          </Text>
-        )}
-        {off.length > 0 && (
-          <Box key="footer">
-            <Button key="show-all" label="Mostrar tudo" onPress={() => showAll($)} />
-          </Box>
-        )}
-      </Box>
-    )
-  })
-
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     await read($, tick)
 
+    const off = await read($, hidden)
+    const { step, before, after, reason } = await read($, compact)
+    const details = detailsOf(await detailedContext($, (await $.session.usage()).context))
+    const busy = await isBusy($)
     const found = await read($, account)
     const isRevealed = await read($, revealEmail)
     const now = await $.clock.now()
     const { Box, Button, Text } = $.ui.resolve(e)
+    const isVscode = e.surface === 'vscode'
+    const gap = e.surface === 'terminal' ? 0 : 0.5
+    // O botão do VS Code tem altura fixa e as letras que descem (p, g) encostam na borda de
+    // baixo; em maiúsculas o texto fica centralizado.
+    const caption = (text: string) => (isVscode ? text.toUpperCase() : text)
+
+    // A extensão do VS Code já põe uma moldura em volta de todo o painel (não dá para tirar);
+    // ali os blocos se separam só pelo espaço, para não empilhar molduras.
+    const section = (key: string, title: string, body: RenderChildren) => (
+      <Box
+        key={key}
+        flexDirection="column"
+        {...(isVscode
+          ? {}
+          : { borderStyle: 'round' as const, borderDimColor: true, paddingX: 1, paddingY: gap })}
+        gap={gap}
+      >
+        <Text bold>{title}</Text>
+        {body}
+      </Box>
+    )
+
+    const itemRows = ITEMS.map(item => {
+      const isHidden = off.includes(item.id)
+      const name = `${item.icon} ${item.label}`
+
+      // A altura do botão no VS Code é fixa e aperta o texto; ali ele é só a caixa de marcar.
+      return (
+        <Box key={item.id} columnGap={2} alignItems="center">
+          <Button
+            key={`toggle-${item.id}`}
+            {...(isVscode ? {} : { plain: true as const })}
+            dimColor={isHidden}
+            label={isVscode ? (isHidden ? '–' : '✓') : `${isHidden ? '☐' : '☑'} ${name}`}
+            onPress={() => toggleItem($, item.id)}
+          />
+          {isVscode && <Text bold={!isHidden}>{solid(name)}</Text>}
+          <Text dimColor>{item.hint}</Text>
+        </Box>
+      )
+    })
+
+    const filled = details ? Math.min(BAR, Math.max(0, Math.round((details.percent / 100) * BAR))) : 0
+
+    const usageRows = details ? (
+      <Box key="usage" flexDirection="column">
+        <Box columnGap={1} flexWrap="wrap">
+          <Text>
+            <Text color={colorFor(details.alert)}>{'▰'.repeat(filled)}</Text>
+            <Text dimColor>{'▱'.repeat(BAR - filled)}</Text>
+          </Text>
+          <Text bold color={colorFor(details.alert)}>{`${details.percent}%`}</Text>
+        </Box>
+        <Text>{`${formatTokens(details.used)} de ${formatTokens(details.window)} tokens`}</Text>
+        {details.compactsAt !== undefined && (
+          <Text dimColor>{`Compacta sozinho perto de ${formatTokens(details.compactsAt)}`}</Text>
+        )}
+        {details.isAutoOff && <Text dimColor>A compactação automática está desligada.</Text>}
+        {!details.isExact && (
+          <Text dimColor>Sobre a capacidade do modelo: a janela real não foi informada.</Text>
+        )}
+      </Box>
+    ) : (
+      <Text key="usage" dimColor>
+        O uso aparece depois da próxima resposta do Claude.
+      </Text>
+    )
+
+    const compactRows = (
+      <Box key="compact" flexDirection="column" gap={gap}>
+        {step === 'running' && <Text>Compactando… pode levar alguns minutos.</Text>}
+        {step === 'done' && (
+          <Text>
+            {before !== undefined && after !== undefined
+              ? `✓ Pronto: de ${formatTokens(before)} para ${formatTokens(after)} tokens.`
+              : '✓ Pronto, conversa compactada.'}
+          </Text>
+        )}
+        {step === 'failed' && (
+          <Text>
+            {reason
+              ? `Não compactou: ${reason}`
+              : 'Não consegui compactar. Tente de novo ou digite /compact.'}
+          </Text>
+        )}
+        {step === 'confirm' && (
+          <Text>
+            Compactar? A conversa vira um resumo e os detalhes antigos somem. Seus arquivos não
+            mudam.
+          </Text>
+        )}
+        {step !== 'running' && busy && (
+          <Text dimColor>Compactar fica disponível quando o Claude terminar.</Text>
+        )}
+        {step === 'confirm' && !busy && (
+          <Box columnGap={2} flexWrap="wrap">
+            <Button key="compact-yes" label={caption('Compactar')} onPress={() => void compactNow($)} />
+            <Button
+              key="compact-no"
+              dimColor
+              label={caption('Cancelar')}
+              onPress={() => update($, compact, () => IDLE)}
+            />
+          </Box>
+        )}
+        {step !== 'running' && step !== 'confirm' && !busy && details && (
+          <Box>
+            <Button
+              key="compact-ask"
+              label={caption('Compactar agora')}
+              onPress={() => update($, compact, () => ({ step: 'confirm' }))}
+            />
+          </Box>
+        )}
+      </Box>
+    )
 
     const view = viewOf(found, now)
     const age = Math.floor((now - found.checkedAt) / 60_000)
+    const icon = iconFor(view, kindOf(found))
+    const plan = view === 'ok' ? planLabel(found.plan) : undefined
 
     const org = isIndividualOrg(found.orgName)
       ? 'Conta individual'
@@ -606,78 +719,81 @@ export const register: Register = on => {
               ? ERRORS[found.reason ?? 'failed']
               : 'A última leitura é antiga e a conta pode ter mudado. Atualize.'
 
-    const icon = iconFor(view, kindOf(found))
-    const plan = view === 'ok' ? planLabel(found.plan) : undefined
-    const card = {
-      flexDirection: 'column',
-      borderStyle: 'round',
-      borderDimColor: true,
-      paddingX: 1,
-    } as const
+    const identityRows = (
+      <Box key="identity" flexDirection="column">
+        <Box columnGap={1} flexWrap="wrap">
+          {icon !== '' && <Text>{icon}</Text>}
+          <Text bold>{labelFor(view, kindOf(found))}</Text>
+          {plan && <Text dimColor>{`· ${plan}`}</Text>}
+        </Box>
+        {view !== 'ok' && <Text>{message}</Text>}
+        {view === 'ok' && org && <Text dimColor>{org}</Text>}
+        {view === 'ok' && found.email && (
+          <Box columnGap={2} alignItems="center" flexWrap="wrap">
+            <Text>{isRevealed ? found.email : maskEmail(found.email)}</Text>
+            <Button
+              key="reveal"
+              plain
+              dimColor
+              label={isRevealed ? 'ocultar' : 'revelar'}
+              onPress={() => update($, revealEmail, shown => !shown)}
+            />
+          </Box>
+        )}
+      </Box>
+    )
+
+    const switchRows = (
+      <Box key="switching" flexDirection="column">
+        <Text>Trocar de conta</Text>
+        <Text dimColor>
+          {e.surface === 'terminal'
+            ? 'Digite /logout e depois /login. Reinicie as sessões abertas.'
+            : 'Use a opção de conta do app ou /login. Reinicie as sessões abertas.'}
+        </Text>
+        {e.surface === 'terminal' && (
+          <Box columnGap={2} flexWrap="wrap">
+            <Button
+              key="copy-logout"
+              plain
+              dimColor
+              label="copiar /logout"
+              onPress={press => $.ui.copy({ text: '/logout', surface: press.surface })}
+            />
+            <Button
+              key="copy-login"
+              plain
+              dimColor
+              label="copiar /login"
+              onPress={press => $.ui.copy({ text: '/login', surface: press.surface })}
+            />
+          </Box>
+        )}
+      </Box>
+    )
+
+    const refreshRow = (
+      <Box key="refresh-row" columnGap={2} alignItems="center" flexWrap="wrap">
+        {view === 'ok' && (
+          <Text dimColor>
+            {age < 1 ? 'Lida agora' : `Lida há ${formatDuration(now - found.checkedAt)}`}
+          </Text>
+        )}
+        <Button
+          key="refresh"
+          plain
+          dimColor
+          label="↻ atualizar"
+          onPress={() => refreshAccount($, true)}
+        />
+      </Box>
+    )
 
     return (
-      <Box flexDirection="column" gap={1} padding={1}>
-        <Box key="identity" {...card}>
-          <Box columnGap={1} flexWrap="wrap">
-            {icon !== '' && <Text>{icon}</Text>}
-            <Text bold>{labelFor(view, kindOf(found))}</Text>
-            {plan && <Text dimColor>{`· ${plan}`}</Text>}
-          </Box>
-          {view !== 'ok' && <Text>{message}</Text>}
-          {view === 'ok' && org && <Text dimColor>{org}</Text>}
-          {view === 'ok' && found.email && (
-            <Box columnGap={2} alignItems="center" flexWrap="wrap">
-              <Text>{isRevealed ? found.email : maskEmail(found.email)}</Text>
-              <Button
-                key="reveal"
-                plain
-                dimColor
-                label={isRevealed ? 'ocultar' : 'revelar'}
-                onPress={() => update($, revealEmail, shown => !shown)}
-              />
-            </Box>
-          )}
-        </Box>
-        <Box key="switching" {...card}>
-          <Text bold>Trocar de conta</Text>
-          {e.surface === 'terminal' ? (
-            <Box flexDirection="column">
-              <Text dimColor>Digite /logout e depois /login. Reinicie as sessões abertas.</Text>
-              <Box columnGap={2} flexWrap="wrap">
-                <Button
-                  key="copy-logout"
-                  plain
-                  dimColor
-                  label="copiar /logout"
-                  onPress={press => $.ui.copy({ text: '/logout', surface: press.surface })}
-                />
-                <Button
-                  key="copy-login"
-                  plain
-                  dimColor
-                  label="copiar /login"
-                  onPress={press => $.ui.copy({ text: '/login', surface: press.surface })}
-                />
-              </Box>
-            </Box>
-          ) : (
-            <Text dimColor>Use a opção de conta do app ou /login. Reinicie as sessões abertas.</Text>
-          )}
-        </Box>
-        <Box key="footer" columnGap={2} alignItems="center" flexWrap="wrap">
-          {view === 'ok' && (
-            <Text dimColor>
-              {age < 1 ? 'Lida agora' : `Lida há ${formatDuration(now - found.checkedAt)}`}
-            </Text>
-          )}
-          <Button
-            key="refresh"
-            plain
-            dimColor
-            label="↻ atualizar"
-            onPress={() => refreshAccount($, true)}
-          />
-        </Box>
+      <Box flexDirection="column" gap={isVscode ? 1.8 : 1} padding={1}>
+        {section('items', 'Itens exibidos', itemRows)}
+        {section('context', 'Contexto', [usageRows, compactRows])}
+        {section('account', 'Tipo de conta', [identityRows, switchRows, refreshRow])}
       </Box>
     )
   })

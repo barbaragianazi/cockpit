@@ -17,7 +17,7 @@ export const toggled = (hidden: readonly ItemId[], id: ItemId): ItemId[] =>
   hidden.includes(id) ? hidden.filter(other => other !== id) : [...hidden, id]
 
 /** Um item pronto para a faixa: o título (ícone e nome) e o dado. */
-export type Measure = { hasIcon: boolean; label: string; value: string; isButton?: boolean }
+export type Measure = { hasIcon: boolean; label: string; value: string; isAccount?: boolean }
 
 export type Layout = 'linha' | 'blocos' | 'lista'
 
@@ -26,8 +26,8 @@ export type Layout = 'linha' | 'blocos' | 'lista'
  * proporcional e a coluna muda com a fonte; ali são valores com folga de propósito.
  */
 const UNITS = {
-  terminal: { icon: 3, char: 1, gap: 4, gear: 5, button: 0 },
-  vscode: { icon: 3.2, char: 0.95, gap: 3, gear: 8, button: 2.5 },
+  terminal: { icon: 3, char: 1, gap: 4, gear: 5 },
+  vscode: { icon: 3.2, char: 0.95, gap: 3, gear: 8 },
 } as const
 
 /**
@@ -52,8 +52,7 @@ export const layoutFor = (
     unit.gap * Math.max(0, items.length - 1) +
     unit.gear
   const title = (item: Measure) => (item.hasIcon ? unit.icon : 0) + item.label.length * unit.char
-  const value = (item: Measure) =>
-    item.value.length * unit.char + (item.isButton ? unit.button : 0)
+  const value = (item: Measure) => item.value.length * unit.char
 
   const blocks = total(item => Math.max(title(item), value(item)))
 
@@ -61,7 +60,7 @@ export const layoutFor = (
 
   // No terminal, a conta em linha mostra só o ícone e o nome.
   const line = total(item =>
-    item.isButton ? (item.hasIcon ? unit.icon : 0) + value(item) : title(item) + 1 + value(item),
+    item.isAccount ? (item.hasIcon ? unit.icon : 0) + value(item) : title(item) + 1 + value(item),
   )
 
   return line <= columns ? 'linha' : blocks <= columns ? 'blocos' : 'lista'

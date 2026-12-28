@@ -8,7 +8,7 @@ const ALL: Measure[] = [
   { hasIcon: true, label: '5h', value: '6% ↻ 4h59' },
   { hasIcon: true, label: 'Semanal', value: '6% ↻ 6d23h' },
   { hasIcon: true, label: 'Contexto', value: '10%' },
-  { hasIcon: true, label: 'Conta', value: 'Pessoal', isButton: true },
+  { hasIcon: true, label: 'Conta', value: 'Pessoal', isAccount: true },
 ]
 
 test('parseHidden: só aceita itens conhecidos; o padrão é mostrar tudo', () => {
