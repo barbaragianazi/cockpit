@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { colorFor, formatDuration, solid } from './format'
+import { colorFor, formatDuration, formatTokens, solid } from './format'
 
 test('formatDuration', () => {
   expect(formatDuration(0)).toBe('0m')
@@ -20,4 +20,12 @@ test('colorFor', () => {
 
 test('solid', () => {
   expect(solid('2h 35min')).toBe('2h\u00A035min')
+})
+
+test('formatTokens', () => {
+  expect(formatTokens(850)).toBe('850')
+  expect(formatTokens(312_200)).toBe('312 mil')
+  expect(formatTokens(999_900)).toBe('1 milhão')
+  expect(formatTokens(1_250_000)).toBe('1,3 milhão')
+  expect(formatTokens(2_000_000)).toBe('2 milhões')
 })

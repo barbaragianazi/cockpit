@@ -32,3 +32,42 @@ export const contextOf = (context: SessionContextUsage): ContextView | null => {
     alert: threshold ? Math.max(percent, (detail.totalTokens / threshold) * 100) : percent,
   }
 }
+
+export type ContextDetails = ContextView & {
+  used: number
+  /** O tamanho da janela, em tokens. */
+  window: number
+  /** Se a janela é a de compactação; senão, é a capacidade do modelo. */
+  isExact: boolean
+  /** Em quantos tokens a compactação automática dispara; ausente se está desligada. */
+  compactsAt?: number
+  isAutoOff: boolean
+}
+
+/** O que o painel do contexto mostra. `null` enquanto não há uso informado. */
+export const detailsOf = (context: SessionContextUsage): ContextDetails | null => {
+  const view = contextOf(context)
+
+  if (!view) return null
+
+  const detail = context.breakdown
+
+  if (!detail || !(detail.rawMaxTokens > 0)) {
+    return {
+      ...view,
+      used: context.tokens ?? (context.window * view.percent) / 100,
+      window: context.window,
+      isExact: false,
+      isAutoOff: false,
+    }
+  }
+
+  return {
+    ...view,
+    used: detail.totalTokens,
+    window: detail.rawMaxTokens,
+    isExact: true,
+    compactsAt: detail.isAutoCompactEnabled ? detail.autoCompactThreshold : undefined,
+    isAutoOff: !detail.isAutoCompactEnabled,
+  }
+}

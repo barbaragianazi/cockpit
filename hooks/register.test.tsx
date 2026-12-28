@@ -3,9 +3,9 @@ import { expect, test } from 'claude-code/testing'
 const PANE = {
   plugin: 'cockpit',
   component: 'Pane',
-  requestId: 'conta',
+  requestId: 'personalizar',
   props: {
-    title: 'Conta ativa',
+    title: 'Personalizar',
     isFocused: false,
     bodyColumns: 60,
     placement: 'dock',
@@ -43,9 +43,21 @@ const seed = (account: unknown, isRevealed = false, hidden: string[] = []) => (_
   return { value: { value: 0, version: 1 } }
 }
 
+const plainUsage = (() => ({
+  value: {
+    startedAt: NOW,
+    rateLimits: [
+      { kind: 'five_hour', percentUsed: 13 },
+      { kind: 'seven_day', percentUsed: 3 },
+    ],
+    context: { tokens: 110_000, window: 1_000_000, percent: 11 },
+  },
+})) as any
+
 test('o painel mostra a conta corporativa e mascara o e-mail, em todas as superfícies', async ($, on) => {
   on('state.get', seed(work))
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
 
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -61,6 +73,7 @@ test('o painel mostra a conta corporativa e mascara o e-mail, em todas as superf
 test('o painel revela o e-mail só quando a pessoa pede', async ($, on) => {
   on('state.get', seed(work, true))
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
@@ -79,6 +92,7 @@ test('a conta individual não mostra o e-mail que vem no nome da organização',
     }),
   )
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
 
@@ -91,6 +105,7 @@ test('a conta individual não mostra o e-mail que vem no nome da organização',
 test('um erro de leitura nunca mostra a conta antiga como confirmada', async ($, on) => {
   on('state.get', seed({ status: 'error', reason: 'missing', checkedAt: NOW }))
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
@@ -102,6 +117,7 @@ test('um erro de leitura nunca mostra a conta antiga como confirmada', async ($,
 test('uma leitura velha deixa de ser confirmada', async ($, on) => {
   on('state.get', seed({ ...work, checkedAt: NOW - 11 * 60_000 }))
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
@@ -153,17 +169,6 @@ const BAR = {
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10 },
 } as any
 
-const plainUsage = (() => ({
-  value: {
-    startedAt: NOW,
-    rateLimits: [
-      { kind: 'five_hour', percentUsed: 13 },
-      { kind: 'seven_day', percentUsed: 3 },
-    ],
-    context: { tokens: 110_000, window: 1_000_000, percent: 11 },
-  },
-})) as any
-
 test('a faixa só mostra os itens escolhidos, e a engrenagem sempre', async ($, on) => {
   on('state.get', seed(work, false, ['sessao', 'semanal', 'conta']))
   on('clock.now', () => ({ value: NOW }))
@@ -192,27 +197,44 @@ test('com tudo oculto, sobra a engrenagem', async ($, on) => {
   await ui.unmount()
 })
 
-test('clicar em um item no painel oculta e guarda a escolha', async ($, on) => {
+test('clicar em um item no painel oculta, mostra de novo e guarda a escolha', async ($, on) => {
   const saved: unknown[] = []
 
   on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
   on('store.set', ((_: unknown, e: any) => {
     saved.push(e.value)
 
     return { value: undefined }
   }) as any)
 
-  const ui = await $.ui.mount({ ...PANE, requestId: 'personalizar', surface: 'vscode' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
 
-  expect(await ui.find({ type: 'Button', key: 'show-all' })).toBeFalsy()
   await ui.press({ key: 'toggle-contexto' })
-  expect(saved).toEqual([['contexto']])
-  expect(await ui.find({ type: 'Button', key: 'show-all' })).toBeTruthy()
-  expect(await ui.find({ type: 'Text', text: /perto de ser compactada/ })).toBeTruthy()
+  await ui.press({ key: 'toggle-contexto' })
+  expect(saved).toEqual([['contexto'], []])
+  expect(await ui.find({ type: 'Text', text: /Mostrar tudo/ })).toBeFalsy()
   await ui.unmount()
 })
 
-test('sem espaço, cada item vira um bloco, e o clique da conta continua lá', async ($, on) => {
+test('o painel único traz os três blocos, mesmo com itens ocultos na faixa', async ($, on) => {
+  on('state.get', seed(work, false, ['contexto', 'conta']))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+
+    for (const title of [/^Itens exibidos$/, /^Contexto$/, /^Tipo de conta$/]) {
+      expect(await ui.find({ type: 'Text', text: title })).toBeTruthy()
+    }
+    expect(await ui.find({ type: 'Text', text: /110 mil de 1 milhão/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /^Corporativa$/ })).toBeTruthy()
+    await ui.unmount()
+  }
+})
+
+test('sem espaço, cada item vira um bloco, com o título da conta', async ($, on) => {
   on('state.get', seed(work))
   on('clock.now', () => ({ value: NOW }))
   on('session.usage', plainUsage)
@@ -225,13 +247,13 @@ test('sem espaço, cada item vira um bloco, e o clique da conta continua lá', a
     })
 
     expect(await ui.find({ type: 'Text', text: /^Conta$/ })).toBeTruthy()
-    expect(await ui.find({ type: 'Button', key: 'account-open' })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /Corporativa/ })).toBeTruthy()
     expect(await ui.find({ type: 'Button', key: 'settings-open' })).toBeTruthy()
     await ui.unmount()
   }
 })
 
-test('clicar de novo na engrenagem ou na conta fecha o painel', async ($, on) => {
+test('clicar de novo na engrenagem fecha o painel', async ($, on) => {
   const calls: string[] = []
   let open: string[] = []
 
@@ -255,11 +277,11 @@ test('clicar de novo na engrenagem ou na conta fecha o painel', async ($, on) =>
 
   const ui = await $.ui.mount({ ...BAR, surface: 'vscode' })
 
-  for (const key of ['settings-open', 'settings-open', 'account-open', 'account-open']) {
+  for (const key of ['settings-open', 'settings-open']) {
     await ui.press({ key })
   }
 
-  expect(calls).toEqual(['abre personalizar', 'fecha personalizar', 'abre conta', 'fecha conta'])
+  expect(calls).toEqual(['abre personalizar', 'fecha personalizar'])
   await ui.unmount()
 })
 
@@ -280,4 +302,108 @@ test('no VS Code, a linha nunca quebra entre itens: cada um quebra por dentro', 
   expect(boxes[0]?.props.overflow).toBe('hidden')
   expect(boxes.filter(box => box.props.flexWrap === 'wrap' && box.props.flexShrink === 1).length).toBe(4)
   await ui.unmount()
+})
+
+const contextUsage = (() => ({
+  value: {
+    startedAt: NOW,
+    rateLimits: [],
+    context: {
+      tokens: 312_200,
+      window: 1_000_000,
+      percent: 31,
+      breakdown: {
+        totalTokens: 312_200,
+        rawMaxTokens: 400_000,
+        autoCompactThreshold: 367_000,
+        isAutoCompactEnabled: true,
+      },
+    },
+  },
+})) as any
+
+const sessionIs = (status: string) => (() => ({ value: { state: { status } } })) as any
+
+test('o painel do contexto pede confirmação e compacta uma vez só', async ($, on) => {
+  let runs = 0
+  let finish = () => {}
+  const wait = new Promise<void>(resolve => (finish = resolve))
+
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', contextUsage)
+  on('session.info' as any, sessionIs('idle'))
+  on('command.run', { command: 'compact' }, (async () => {
+    await ($ as any).session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'oi', toolUses: [] }] })
+
+    return { text: '' }
+  }) as any)
+  on('session.compact', (async () => {
+    runs += 1
+    await wait
+
+    return { messages: [{ role: 'user', text: 'resumo', toolUses: [] }], tokensBefore: 312_200, tokensAfter: 40_000 }
+  }) as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Text', text: /312 mil de 400 mil tokens/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /perto de 367 mil/ })).toBeTruthy()
+  await ui.press({ key: 'compact-ask' })
+  expect(runs).toBe(0)
+  await ui.press({ key: 'compact-no' })
+  expect(runs).toBe(0)
+  await ui.press({ key: 'compact-ask' })
+  await ui.press({ key: 'compact-yes' })
+  expect(await ui.find({ type: 'Text', text: /Compactando/ })).toBeTruthy()
+  expect((await ui.findAll({ type: 'Button' })).filter(b => String(b.key).startsWith('compact-'))).toEqual([])
+  finish()
+  await ui.advance(50)
+  expect(runs).toBe(1)
+  expect(await ui.find({ type: 'Text', text: /de 312 mil para 40 mil/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('durante uma resposta, o painel não oferece compactar', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', contextUsage)
+  on('session.info' as any, sessionIs('busy'))
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+
+    expect((await ui.findAll({ type: 'Button' })).filter(b => String(b.key).startsWith('compact-'))).toEqual([])
+    expect(await ui.find({ type: 'Text', text: /quando o Claude terminar/ })).toBeTruthy()
+    await ui.unmount()
+  }
+})
+
+test('se a compactação falha, o painel avisa e deixa tentar de novo', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', contextUsage)
+  on('session.info' as any, sessionIs('idle'))
+  on('command.run', { command: 'compact' }, (async () => {
+    throw new Error('a turn is running')
+  }) as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  await ui.press({ key: 'compact-ask' })
+  await ui.press({ key: 'compact-yes' })
+  await ui.advance(50)
+  expect(await ui.find({ type: 'Text', text: /Não consegui compactar/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'compact-ask' })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('a engrenagem é o único botão da faixa', async ($, on) => {
+  on('state.get', seed(work))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', contextUsage)
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...BAR, surface })
+
+    expect((await ui.findAll({ type: 'Button' })).map(button => button.key)).toEqual(['settings-open'])
+    await ui.unmount()
+  }
 })

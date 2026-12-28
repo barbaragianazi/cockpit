@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { contextOf } from './context'
+import { contextOf, detailsOf } from './context'
 import { COLORS, colorFor } from './format'
 
 const usage = (tokens: number, raw: number, threshold?: number, isOn = true) =>
@@ -42,4 +42,20 @@ test('sem o detalhe, vale a capacidade do modelo; sem resposta ainda, nada', () 
     alert: 36,
   })
   expect(contextOf({ window: 1_000_000 })).toBe(null)
+})
+
+test('o painel recebe os tokens, a janela e o ponto de compactação', () => {
+  expect(detailsOf(usage(312_200, 400_000, 367_000))).toEqual({
+    percent: 78,
+    alert: (312_200 / 367_000) * 100,
+    used: 312_200,
+    window: 400_000,
+    isExact: true,
+    compactsAt: 367_000,
+    isAutoOff: false,
+  })
+  expect(detailsOf(usage(100_000, 400_000, 367_000, false))?.compactsAt).toBe(undefined)
+  expect(detailsOf(usage(100_000, 400_000, 367_000, false))?.isAutoOff).toBe(true)
+  expect(detailsOf({ tokens: 363_500, window: 1_000_000, percent: 36 })?.isExact).toBe(false)
+  expect(detailsOf({ window: 1_000_000 })).toBe(null)
 })
