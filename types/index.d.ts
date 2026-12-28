@@ -1,3 +1,6 @@
+/** Os itens da faixa que podem ser ocultados. */
+export type ItemId = 'sessao' | 'cinco-horas' | 'semanal' | 'contexto' | 'conta'
+
 /** Tipo da conta, como o Cockpit a chama: vem do plano da assinatura. */
 export type Kind = 'personal' | 'work' | 'unknown'
 
@@ -26,6 +29,7 @@ declare module 'claude-code' {
       tick: number
       account: Shaped<AccountState>
       revealEmail: boolean
+      hidden: Shaped<ItemId[]>
     }
   }
 }

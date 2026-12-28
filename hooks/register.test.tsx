@@ -27,11 +27,15 @@ const work = {
 }
 
 // Cada chave do estado responde o seu valor; o `account` vem com a etiqueta de forma do átomo.
-const seed = (account: unknown, isRevealed = false) => (_: unknown, e: any) => {
+const seed = (account: unknown, isRevealed = false, hidden: string[] = []) => (_: unknown, e: any) => {
   const key = e?.key
 
   if (key === 'account') {
     return { value: { value: { shape: 'account-1', value: account }, version: 1 } }
+  }
+
+  if (key === 'hidden') {
+    return { value: { value: { shape: 'hidden-1', value: hidden }, version: 1 } }
   }
 
   if (key === 'revealEmail') return { value: { value: isRevealed, version: 1 } }
@@ -141,4 +145,139 @@ test('a faixa mostra o contexto sobre a janela de compactação, em todas as sup
     expect(await ui.find({ type: 'Text', text: /^36%$/ })).toBeFalsy()
     await ui.unmount()
   }
+})
+
+const BAR = {
+  plugin: 'cockpit',
+  component: 'AbovePrompt',
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10 },
+} as any
+
+const plainUsage = (() => ({
+  value: {
+    startedAt: NOW,
+    rateLimits: [
+      { kind: 'five_hour', percentUsed: 13 },
+      { kind: 'seven_day', percentUsed: 3 },
+    ],
+    context: { tokens: 110_000, window: 1_000_000, percent: 11 },
+  },
+})) as any
+
+test('a faixa só mostra os itens escolhidos, e a engrenagem sempre', async ($, on) => {
+  on('state.get', seed(work, false, ['sessao', 'semanal', 'conta']))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...BAR, surface })
+
+    expect(await ui.find({ type: 'Text', text: /13%/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /11%/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /Sessão|Semanal|Corporativa/ })).toBeFalsy()
+    expect(await ui.find({ type: 'Button', key: 'settings-open' })).toBeTruthy()
+    await ui.unmount()
+  }
+})
+
+test('com tudo oculto, sobra a engrenagem', async ($, on) => {
+  on('state.get', seed(work, false, ['sessao', 'cinco-horas', 'semanal', 'contexto', 'conta']))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  const ui = await $.ui.mount({ ...BAR, surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Button', key: 'settings-open' })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /%/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('clicar em um item no painel oculta e guarda a escolha', async ($, on) => {
+  const saved: unknown[] = []
+
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', ((_: unknown, e: any) => {
+    saved.push(e.value)
+
+    return { value: undefined }
+  }) as any)
+
+  const ui = await $.ui.mount({ ...PANE, requestId: 'personalizar', surface: 'vscode' })
+
+  expect(await ui.find({ type: 'Button', key: 'show-all' })).toBeFalsy()
+  await ui.press({ key: 'toggle-contexto' })
+  expect(saved).toEqual([['contexto']])
+  expect(await ui.find({ type: 'Button', key: 'show-all' })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /perto de ser compactada/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('sem espaço, cada item vira um bloco, e o clique da conta continua lá', async ($, on) => {
+  on('state.get', seed(work))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  for (const surface of ['terminal', 'vscode'] as const) {
+    const ui = await $.ui.mount({
+      ...BAR,
+      surface,
+      props: { ...BAR.props, bodyColumns: surface === 'terminal' ? 75 : 50 },
+    })
+
+    expect(await ui.find({ type: 'Text', text: /^Conta$/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Button', key: 'account-open' })).toBeTruthy()
+    expect(await ui.find({ type: 'Button', key: 'settings-open' })).toBeTruthy()
+    await ui.unmount()
+  }
+})
+
+test('clicar de novo na engrenagem ou na conta fecha o painel', async ($, on) => {
+  const calls: string[] = []
+  let open: string[] = []
+
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+  on('ui.panes' as any, (() => ({
+    value: open.map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })),
+  })) as any)
+  on('ui.open', ((_: unknown, e: any) => {
+    calls.push(`abre ${e.id}`)
+    open = [e.id]
+
+    return { value: { isPlaced: true } }
+  }) as any)
+  on('ui.close', ((_: unknown, e: any) => {
+    calls.push(`fecha ${e.id}`)
+    open = []
+
+    return { value: undefined }
+  }) as any)
+
+  const ui = await $.ui.mount({ ...BAR, surface: 'vscode' })
+
+  for (const key of ['settings-open', 'settings-open', 'account-open', 'account-open']) {
+    await ui.press({ key })
+  }
+
+  expect(calls).toEqual(['abre personalizar', 'fecha personalizar', 'abre conta', 'fecha conta'])
+  await ui.unmount()
+})
+
+test('no VS Code, a linha nunca quebra entre itens: cada um quebra por dentro', async ($, on) => {
+  on('state.get', seed(work))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  const ui = await $.ui.mount({
+    ...BAR,
+    surface: 'vscode',
+    props: { ...BAR.props, bodyColumns: 100 },
+  })
+  const boxes = await ui.findAll({ type: 'Box' })
+
+  expect(boxes[0]?.props.flexWrap).toBe('nowrap')
+  // É o corte que esconde o título "Conta" na linha única.
+  expect(boxes[0]?.props.overflow).toBe('hidden')
+  expect(boxes.filter(box => box.props.flexWrap === 'wrap' && box.props.flexShrink === 1).length).toBe(4)
+  await ui.unmount()
 })
