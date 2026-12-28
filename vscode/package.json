@@ -2,7 +2,7 @@
   "name": "gnz-cockpit",
   "displayName": "GNZ Cockpit",
   "description": "Limites, contexto e conta do Claude Code, sempre acima do prompt.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "barbaragianazi",
   "author": { "name": "Bárbara Gianazi" },
   "license": "MIT",

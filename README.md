@@ -155,7 +155,30 @@ O que muda com ele ligado: os botões ficam sem moldura (a engrenagem no VS Code
 
 ## Instalação
 
-No prompt do Claude Code (terminal, app desktop ou VS Code):
+### Pelo VS Code (recomendado)
+
+1. No VS Code, abra a aba de extensões (`Ctrl+Shift+X` ou `Cmd+Shift+X`) e procure por **GNZ Cockpit**.
+
+<p align="center">
+  <img src="docs/img/search.png" alt="Busca por GNZ Cockpit na aba de extensões do VS Code" width="420">
+</p>
+
+2. Na página da extensão, deixe **Atualização Automática** marcada e clique em **Instalar**.
+
+<p align="center">
+  <img src="docs/img/extension-install.png" alt="Página da extensão com a opção Atualização Automática marcada e o botão Instalar" width="700">
+</p>
+
+3. Aparece um aviso perguntando se pode instalar o Cockpit no Claude Code. Clique em **Instalar**.
+4. Recarregue a janela e abra uma conversa nova no Claude Code.
+
+O Cockpit passa a aparecer também no terminal e no app desktop do mesmo computador.
+
+**Com a Atualização Automática marcada, você não precisa fazer mais nada:** quando sai uma versão nova, o VS Code atualiza a extensão, e ela atualiza o Cockpit. Depois é só recarregar a janela.
+
+### Pelo Claude Code
+
+Se você não usa o VS Code, instale pelo prompt do Claude Code (terminal ou app desktop):
 
 ```
 /plugin install cockpit --marketplace barbaragianazi/gnz-cockpit
@@ -202,6 +225,8 @@ Como escolher:
   ```
 
 ## Atualização
+
+Instalou pela extensão do VS Code, com a **Atualização Automática** marcada? Então o Cockpit já se atualiza sozinho. O que vem abaixo é para quem instalou pelo Claude Code.
 
 Para atualizar na hora:
 

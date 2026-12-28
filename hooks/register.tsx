@@ -600,6 +600,9 @@ export const register: Register = on => {
       </Box>
     )
 
+    // No terminal, ☑ sai como emoji em algumas fontes, ocupa duas colunas e cobre o espaço ao lado.
+    const [checked, unchecked] = e.surface === 'terminal' ? ['[x]', '[ ]'] : ['☑', '☐']
+
     const itemRows = ITEMS.map(item => {
       const isHidden = off.includes(item.id)
       const name = `${item.icon} ${item.label}`
@@ -611,7 +614,7 @@ export const register: Register = on => {
             key={`toggle-${item.id}`}
             {...(isVscode ? {} : { plain: true as const })}
             dimColor={isHidden}
-            label={isVscode ? (isHidden ? '–' : '✓') : `${isHidden ? '☐' : '☑'} ${name}`}
+            label={isVscode ? (isHidden ? '–' : '✓') : `${isHidden ? unchecked : checked} ${name}`}
             onPress={() => toggleItem($, item.id)}
           />
           {isVscode && <Text bold={!isHidden}>{solid(name)}</Text>}

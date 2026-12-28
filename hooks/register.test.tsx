@@ -407,3 +407,15 @@ test('a engrenagem é o único botão da faixa', async ($, on) => {
     await ui.unmount()
   }
 })
+
+test('no terminal, a caixa de marcar usa só letras, para não cobrir o ícone', async ($, on) => {
+  on('state.get', seed(work, false, ['semanal']))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ key: 'toggle-sessao' }))?.text).toMatch(/^\[x\] 🕐 Sessão/)
+  expect((await ui.find({ key: 'toggle-semanal' }))?.text).toMatch(/^\[ \] 📅 Semanal/)
+  await ui.unmount()
+})
