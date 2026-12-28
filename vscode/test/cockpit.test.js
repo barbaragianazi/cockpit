@@ -55,6 +55,23 @@ test('a falha traz o motivo que o Claude Code deu', async () => {
   assert.deepEqual(await cockpit.install(run), { status: 'failed', reason: 'sem rede' })
 })
 
+test('install: com o catálogo no endereço antigo, instala pelo que já existe', async () => {
+  const calls = []
+  const run = async args => {
+    calls.push(args.slice(0, 3).join(' '))
+    return args.includes('--marketplace')
+      ? { ok: false, isMissing: false, stdout: '{"failureCode":"declared","message":"x"}', stderr: '' }
+      : ok('{"outcome":"ok"}')
+  }
+
+  assert.deepEqual(await cockpit.install(run), { status: 'done' })
+  assert.deepEqual(calls, [
+    'plugin install cockpit',
+    'plugin marketplace update',
+    `plugin install ${ID}`,
+  ])
+})
+
 test('isOlder: compara números, não texto', () => {
   assert.equal(cockpit.isOlder('0.9.0', '0.10.0'), true)
   assert.equal(cockpit.isOlder('0.4.0', '0.4.0'), false)

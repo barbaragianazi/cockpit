@@ -7,7 +7,7 @@ const path = require('node:path')
 
 const PLUGIN = 'cockpit@barbaragianazi-mods'
 const MARKETPLACE = 'barbaragianazi-mods'
-const REPOSITORY = 'barbaragianazi/cockpit'
+const REPOSITORY = 'barbaragianazi/gnz-cockpit'
 
 /** O executável que vem na extensão do Claude Code; sem ele, o `claude` do PATH. */
 const commandIn = (extensionPath, exists = fs.existsSync) => {
@@ -74,7 +74,18 @@ const install = async run => {
     'plugin', 'install', 'cockpit', '--marketplace', REPOSITORY, '--scope', 'user', '--json',
   ])
 
-  return ran.ok ? { status: 'done' } : failure(ran)
+  if (ran.ok) return { status: 'done' }
+  if (resultOf(ran.stdout)?.failureCode !== 'declared') return failure(ran)
+
+  // O catálogo já foi adicionado pelo endereço antigo do repositório, que o GitHub redireciona:
+  // a CLI recusa um segundo endereço, então a instalação sai pelo catálogo que ela já conhece.
+  const refreshed = await run(['plugin', 'marketplace', 'update', MARKETPLACE])
+
+  if (!refreshed.ok) return failure(refreshed)
+
+  const again = await run(['plugin', 'install', PLUGIN, '--scope', 'user', '--json'])
+
+  return again.ok ? { status: 'done' } : failure(again)
 }
 
 const update = async run => {

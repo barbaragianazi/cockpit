@@ -9,11 +9,11 @@
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/barbaragianazi/cockpit.git",
+    "url": "https://github.com/barbaragianazi/gnz-cockpit.git",
     "directory": "vscode"
   },
-  "bugs": { "url": "https://github.com/barbaragianazi/cockpit/issues" },
-  "homepage": "https://github.com/barbaragianazi/cockpit#readme",
+  "bugs": { "url": "https://github.com/barbaragianazi/gnz-cockpit/issues" },
+  "homepage": "https://github.com/barbaragianazi/gnz-cockpit#readme",
   "galleryBanner": { "color": "#121314", "theme": "dark" },
   "engines": { "vscode": "^1.94.0" },
   "categories": ["Other"],
