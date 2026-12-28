@@ -1,0 +1,31 @@
+# Publica a extensão do VS Code quando uma release é publicada no GitHub.
+# Usa o Trusted Publishing do Marketplace: nenhuma senha ou token fica guardado aqui.
+name: Publicar extensão
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir se a release tem o mesmo número da extensão
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "${TAG#v}" = "$(node -p "require('./package.json').version")"
+      - run: npm test
+      - run: npx --yes @vscode/vsce@4 publish --oidc --no-dependencies
