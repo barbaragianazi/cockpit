@@ -1,10 +1,17 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderChildren, Timer } from 'claude-code'
+import type {
+  EngineInterface,
+  Register,
+  RenderChildren,
+  SessionContextUsage,
+  Timer,
+} from 'claude-code'
 
 import {
   CHECK_MS,
   LOADING,
   classifyError,
+  extensionFolder,
   iconFor,
   isIndividualOrg,
   kindOf,
@@ -15,6 +22,7 @@ import {
   planLabel,
   viewOf,
 } from './account'
+import { contextOf } from './context'
 import { colorFor, formatDuration, solid } from './format'
 import type { AccountState } from '../types'
 
@@ -44,10 +52,40 @@ const COMMANDS: readonly (readonly string[])[] = [
 let generation = 0
 let isReading = false
 
+/** O executável que vem na extensão do VS Code, para quem não tem `claude` no PATH. */
+async function bundledCommand($: EngineInterface): Promise<readonly string[] | null> {
+  try {
+    const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+    const { base } = await $.session.version()
+
+    if (!home || !base) return null
+
+    const extensions = `${home}/.vscode/extensions`
+    const folder = extensionFolder((await $.fs.list(extensions)).map(entry => entry.name), base)
+
+    if (!folder) return null
+
+    const binary = `${extensions}/${folder}/resources/native-binary/claude`
+
+    for (const path of [`${binary}.exe`, binary]) {
+      if (await $.fs.exists(path)) return [path, 'auth', 'status']
+    }
+  } catch {
+    // Sem acesso à pasta, ficam só os caminhos comuns.
+  }
+
+  return null
+}
+
 async function readAccount($: EngineInterface, now: number): Promise<AccountState> {
   const failures: string[] = []
 
-  for (const argv of COMMANDS) {
+  for (const command of [...COMMANDS, null]) {
+    // `null` é a última tentativa: só procura a extensão se os caminhos comuns falharem.
+    const argv = command ?? (await bundledCommand($))
+
+    if (!argv) continue
+
     try {
       const run = await $.process.run(argv, { cwd: $.plugin.root, timeoutMs: 15_000 })
       const parsed = parseAuthStatus(run.stdout, now)
@@ -97,6 +135,23 @@ async function afterAuthCommand($: EngineInterface) {
   $.clock.after(20_000, () => {
     void refreshAccount($)
   })
+}
+
+/**
+ * O contexto com o detalhe da janela de compactação. `summary` é uma estimativa
+ * local, sem chamadas pagas; se falhar, fica o dado simples que já temos.
+ */
+async function detailedContext(
+  $: EngineInterface,
+  basic: SessionContextUsage,
+): Promise<SessionContextUsage> {
+  if (basic.percent === undefined) return basic
+
+  try {
+    return (await $.session.usage({ breakdown: 'summary' })).context
+  } catch {
+    return basic
+  }
 }
 
 async function openAccountPane($: EngineInterface) {
@@ -171,6 +226,7 @@ export const register: Register = on => {
     }
 
     const usage = await $.session.usage()
+    const used = contextOf(await detailedContext($, usage.context))
     const now = await $.clock.now()
     const found = await read($, account)
     const { Box, Button, Text } = $.ui.resolve(e)
@@ -214,12 +270,12 @@ export const register: Register = on => {
     )
 
     const context =
-      usage.context.percent !== undefined ? (
+      used ? (
         <Text key="context">
           <Text>{solid('🧠 ')}</Text>
           <Text weight="bold" bold>{solid('Contexto ')}</Text>
-          <Text color={colorFor(usage.context.percent)} weight="bold" bold>
-            {usage.context.percent}%
+          <Text color={colorFor(used.alert)} weight="bold" bold>
+            {used.percent}%
           </Text>
         </Text>
       ) : hasAnswered ? null : (

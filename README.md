@@ -53,7 +53,7 @@ Quebra em duas linhas, sem partir nenhum bloco no meio:
 | 🕐 Sessão | Há quanto tempo a sessão atual começou |
 | ⚡ 5h | Percentual usado do limite de 5 horas e quando ele reinicia (`↻`) |
 | 📅 Semanal | Percentual usado do limite semanal e quando ele reinicia (`↻`) |
-| 🧠 Contexto | Quanto da janela de contexto já foi preenchida |
+| 🧠 Contexto | Quanto da conversa já ocupa a janela em que o Claude Code compacta (veja [Contexto](#contexto)) |
 | 👤 Pessoal / 💼 Corporativa | A conta do Claude que está ativa. Clique para ver os detalhes (veja [Conta ativa](#conta-ativa)) |
 
 ## Onde funciona
@@ -90,6 +90,16 @@ Os percentuais mudam de cor conforme o uso:
 
 As cores e os limites ficam em [`hooks/format.ts`](hooks/format.ts) (`COLORS` e `LEVELS`).
 
+No **Contexto**, a cor segue a proximidade da compactação, então pode mudar antes desses percentuais.
+
+## Contexto
+
+O percentual é calculado sobre a janela em que o Claude Code compacta a conversa, que pode ser menor que a capacidade do modelo. Exemplo: com 363,5 mil tokens em um modelo de 1M que compacta em uma janela de 400 mil, o Cockpit mostra **91%**, não 36%.
+
+- A janela é detectada automaticamente.
+- A compactação começa um pouco antes de a janela encher. Por isso a cor fica amarela a 70% e vermelha a 90% **do ponto de compactação**.
+- Se o Claude Code não informar essa janela, o percentual volta a ser sobre a capacidade do modelo.
+
 ## Conta ativa
 
 A faixa mostra a conta do Claude em uso, para você nunca misturar a conta pessoal com a corporativa:
@@ -104,6 +114,7 @@ A faixa mostra a conta do Claude em uso, para você nunca misturar a conta pesso
 **Limites:**
 
 - No terminal, abra o Claude em uma **pasta de projeto**. Em pastas do sistema (como `C:WindowsSystem32`) a leitura falha e a conta aparece como *Não verificada*.
+- No VS Code, se não houver um `claude` no terminal, o Cockpit usa o que vem na própria extensão do Claude Code.
 - No Windows, o `claude` instalado pelo npm é um atalho `.cmd`; o Cockpit tenta também por `cmd /c` automaticamente.
 - A conta vale para todas as sessões abertas. Depois de trocar, reinicie as sessões.
 - Não há foto da conta (a CLI não fornece).
