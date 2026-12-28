@@ -158,7 +158,7 @@ O que muda com ele ligado: os botões ficam sem moldura (a engrenagem no VS Code
 No prompt do Claude Code (terminal, app desktop ou VS Code):
 
 ```
-/plugin install cockpit --marketplace barbaragianazi/cockpit
+/plugin install cockpit --marketplace barbaragianazi/gnz-cockpit
 ```
 
 Aceite adicionar o marketplace (`y`) e escolha o escopo (veja [Escolhendo o escopo](#escolhendo-o-escopo)). Depois reinicie a sessão.
@@ -166,7 +166,7 @@ Aceite adicionar o marketplace (`y`) e escolha o escopo (veja [Escolhendo o esco
 Se preferir, faça em dois passos:
 
 ```
-/plugin marketplace add barbaragianazi/cockpit
+/plugin marketplace add barbaragianazi/gnz-cockpit
 /plugin install cockpit@barbaragianazi-mods
 ```
 
@@ -175,7 +175,7 @@ Se preferir, faça em dois passos:
 Prefere deixar o Claude fazer isso por você? Cole esta instrução em uma sessão do Claude Code:
 
 ```
-Instale o plugin cockpit a partir do repositório https://github.com/barbaragianazi/cockpit, no escopo de usuário
+Instale o plugin cockpit a partir do repositório https://github.com/barbaragianazi/gnz-cockpit, no escopo de usuário
 ```
 
 O Claude roda os comandos de instalação por você. Quando terminar, reinicie a sessão para o painel aparecer.
