@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/desktop-cores.png" alt="Claude Cockpit acima do prompt no app desktop do Claude Code" width="780">
+  <img src="docs/img/vscode-cockpit.png" alt="Claude Cockpit acima do prompt na extensão do Claude Code no VS Code" width="780">
 </p>
 
 Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa saber. O Claude Cockpit faz o mesmo pelo seu Claude Code: põe o painel acima do prompt, com quanto falta para o limite de 5h reiniciar, quanto da semana você já gastou, se a conversa está perto de estourar o contexto e **qual conta do Claude está ativa** (pessoal ou corporativa). Em vez de digitar um comando para descobrir, **os dados ficam fixos na tela**, em uma única linha:
@@ -23,29 +23,31 @@ Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa 
 
 ## Como fica
 
-### Cores por nível de uso
-
-Na imagem do topo: 13% em azul, 75% em amarelo e 95% em vermelho.
-
-### Em janelas estreitas
-
-Quebra em duas linhas, sem partir nenhum bloco no meio:
-
-<p align="center">
-  <img src="docs/img/desktop-duas-linhas.png" alt="Barra em duas linhas no app desktop" width="560">
-</p>
-
 ### Extensão do VS Code
 
+Na imagem do topo, a faixa em uma linha: azul para uso tranquilo e amarelo para o contexto em 72%. Em painéis estreitos, cada item vira um bloco:
+
 <p align="center">
-  <img src="docs/img/vscode.png" alt="Barra na extensão do VS Code" width="720">
+  <img src="docs/img/vscode-responsivo.png" alt="Faixa em blocos no VS Code" width="600">
+</p>
+
+### App desktop
+
+<p align="center">
+  <img src="docs/img/desktop-cockpit.png" alt="Faixa no app desktop" width="780">
 </p>
 
 ### Terminal
 
 <p align="center">
-  <img src="docs/img/terminal.png" alt="Barra no terminal" width="900">
+  <img src="docs/img/terminal-cockpit.png" alt="Faixa no terminal" width="780">
 </p>
+
+### Painel da engrenagem
+
+| VS Code | App desktop | Terminal |
+| :---: | :---: | :---: |
+| <img src="docs/img/vscode-painel.png" alt="Painel no VS Code" width="260"> | <img src="docs/img/desktop-painel.png" alt="Painel no app desktop" width="260"> | <img src="docs/img/terminal-painel.png" alt="Painel no terminal" width="260"> |
 
 ## O que cada item mostra
 
@@ -133,7 +135,7 @@ A faixa mostra a conta do Claude em uso, para você nunca misturar a conta pesso
 
 **Limites:**
 
-- No terminal, abra o Claude em uma **pasta de projeto**. Em pastas do sistema (como `C:WindowsSystem32`) a leitura falha e a conta aparece como *Não verificada*.
+- No terminal, abra o Claude em uma **pasta de projeto**. Em pastas do sistema (como `C:\Windows\System32`) a leitura falha e a conta aparece como *Não verificada*.
 - No VS Code, se não houver um `claude` no terminal, o Cockpit usa o que vem na própria extensão do Claude Code.
 - No Windows, o `claude` instalado pelo npm é um atalho `.cmd`; o Cockpit tenta também por `cmd /c` automaticamente.
 - A conta vale para todas as sessões abertas. Depois de trocar, reinicie as sessões.
