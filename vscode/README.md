@@ -42,9 +42,22 @@ Em painéis estreitos, cada item vira um bloco:
 
 ## Como instalar
 
-1. Instale esta extensão.
-2. Clique em **Instalar** no aviso que aparece.
-3. Recarregue a janela e abra uma conversa nova no Claude Code.
+1. No VS Code, abra a aba de extensões (`Ctrl+Shift+X` ou `Cmd+Shift+X`) e procure por **GNZ Cockpit**.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/barbaragianazi/gnz-cockpit/main/docs/img/search.png" alt="Busca por GNZ Cockpit na aba de extensões do VS Code" width="420">
+</p>
+
+2. Na página da extensão, deixe **Atualização Automática** marcada e clique em **Instalar**.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/barbaragianazi/gnz-cockpit/main/docs/img/extension-install.png" alt="Página da extensão com a opção Atualização Automática marcada e o botão Instalar" width="700">
+</p>
+
+3. Aparece um aviso perguntando se pode instalar o Cockpit no Claude Code. Clique em **Instalar**.
+4. Recarregue a janela e abra uma conversa nova no Claude Code.
+
+**Com a Atualização Automática marcada, você não precisa fazer mais nada:** quando sai uma versão nova, o VS Code atualiza a extensão, e ela atualiza o Cockpit. Depois é só recarregar a janela.
 
 **Você precisa ter** o [Claude Code](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code). Os limites de 5h e semanal só aparecem para quem tem assinatura.
 

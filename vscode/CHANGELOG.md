@@ -1,5 +1,11 @@
 # Novidades
 
+## 0.4.1
+
+- **Página mais clara:** passo a passo de instalação com imagens e como deixar a atualização automática ligada.
+- **Reinstalação corrigida** para quem instalou o Cockpit antes de o repositório mudar de endereço.
+- **Terminal:** as caixas de marcar do painel não ficam mais coladas nos ícones.
+
 ## 0.4.0
 
 Primeira versão da extensão.
