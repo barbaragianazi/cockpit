@@ -151,7 +151,7 @@ const greet = async context => {
 
 exports.activate = context => {
   const command = (name, work) =>
-    context.subscriptions.push(vscode.commands.registerCommand(`claudeCockpit.${name}`, work))
+    context.subscriptions.push(vscode.commands.registerCommand(`gnzCockpit.${name}`, work))
 
   command('install', alone(() => installNow(context)))
   command('update', alone(() => updateNow()))

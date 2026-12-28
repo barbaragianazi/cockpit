@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/barbaragianazi/cockpit/main/docs/img/vscode-cockpit.png" alt="Faixa do Cockpit acima do prompt do Claude Code no VS Code, com sessão, limites, contexto e conta" width="760">
 </p>
 
-O Cockpit mostra, acima do prompt do Claude Code, quanto falta para os seus limites, para a conversa ser compactada e qual conta está ativa. Sem digitar comandos.
+O **GNZ Cockpit** mostra, acima do prompt do Claude Code, quanto falta para os seus limites, para a conversa ser compactada e qual conta está ativa. Sem digitar comandos.
 
 *[English summary below](#in-english)*
 
@@ -86,7 +86,7 @@ Dúvidas ou problemas? [Abra uma issue](https://github.com/barbaragianazi/cockpi
 
 ## In English
 
-Cockpit adds a status band above the Claude Code prompt: session time, 5-hour and weekly limits, context usage and the active account. The gear opens a panel to choose what is shown and to compact the conversation.
+**GNZ Cockpit** adds a status band above the Claude Code prompt: session time, 5-hour and weekly limits, context usage and the active account. The gear opens a panel to choose what is shown and to compact the conversation.
 
 Install this extension, click **Instalar** in the notification, reload the window and start a new Claude Code conversation. It also works in the Claude Code desktop app and terminal. **The interface is currently in Brazilian Portuguese only.**
 
