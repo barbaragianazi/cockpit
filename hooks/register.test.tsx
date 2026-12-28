@@ -105,3 +105,40 @@ test('uma leitura velha deixa de ser confirmada', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /a\*\*\*@empresa\.example/ })).toBeFalsy()
   await ui.unmount()
 })
+
+test('a faixa mostra o contexto sobre a janela de compactação, em todas as superfícies', async ($, on) => {
+  const context = { tokens: 363_500, window: 1_000_000, percent: 36 }
+
+  on('state.get', seed(work))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', ((_: unknown, e: any) => ({
+    value: {
+      startedAt: NOW,
+      rateLimits: [],
+      context: e.breakdown
+        ? {
+            ...context,
+            breakdown: {
+              totalTokens: 363_500,
+              rawMaxTokens: 400_000,
+              autoCompactThreshold: 367_000,
+              isAutoCompactEnabled: true,
+            },
+          }
+        : context,
+    },
+  })) as any)
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({
+      plugin: 'cockpit',
+      component: 'AbovePrompt',
+      surface,
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10 },
+    } as any)
+
+    expect(await ui.find({ type: 'Text', text: /^91%$/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /^36%$/ })).toBeFalsy()
+    await ui.unmount()
+  }
+})

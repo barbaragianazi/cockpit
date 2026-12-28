@@ -49,6 +49,17 @@ export const parseAuthStatus = (stdout: string, now: number): AccountState | nul
   }
 }
 
+/**
+ * A pasta da extensão do Claude Code no VS Code, entre as instaladas, para a versão
+ * em uso. Ela traz o próprio executável, e nem sempre há um `claude` no PATH.
+ */
+export const extensionFolder = (names: readonly string[], version: string) =>
+  names.find(
+    name =>
+      name === `anthropic.claude-code-${version}` ||
+      name.startsWith(`anthropic.claude-code-${version}-`),
+  )
+
 /** O tipo da conta pelo plano da assinatura. Plano desconhecido não é chutado. */
 export const kindOf = (account: AccountState): Kind => {
   const plan = (account.plan ?? '').toLowerCase()

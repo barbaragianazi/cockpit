@@ -12,6 +12,7 @@ import {
   parseAuthStatus,
   planLabel,
   viewOf,
+  extensionFolder,
 } from './account'
 
 const status = (extra: Record<string, unknown> = {}) =>
@@ -107,4 +108,12 @@ test('iconFor: emoji só para conta pessoal ou corporativa confirmada', () => {
   expect(iconFor('ok', 'unknown')).toBe('')
   expect(iconFor('unverified', 'work')).toBe('')
   expect(iconFor('out', 'personal')).toBe('')
+})
+
+test('extensionFolder: só a versão em uso, sem confundir versões parecidas', () => {
+  const names = ['anthropic.claude-code-2.1.35-win32-x64', 'anthropic.claude-code-2.1.358-win32-x64']
+
+  expect(extensionFolder(names, '2.1.358')).toBe(names[1])
+  expect(extensionFolder(names, '2.1.35')).toBe(names[0])
+  expect(extensionFolder(names, '2.1.3')).toBe(undefined)
 })
