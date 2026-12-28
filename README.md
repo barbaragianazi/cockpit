@@ -18,6 +18,7 @@ Piloto não tira os olhos da pista, e o volante já traz tudo o que ele precisa 
 - 🚦 **Cores que avisam.** Azul, amarelo e vermelho mostram de relance se você está tranquilo ou perto do limite.
 - 📐 **Se adapta à janela.** Uma linha quando há espaço, duas ou mais quando a janela é estreita.
 - 🖥️ **Funciona onde você usa.** Terminal, app desktop e extensão do VS Code.
+- ⚙️ **Do seu jeito.** Clique na engrenagem e escolha o que aparece. [Veja como](#personalizar).
 - 📦 **Largada em um comando.** [Veja como](#instalação).
 
 ## Como fica
@@ -56,6 +57,14 @@ Quebra em duas linhas, sem partir nenhum bloco no meio:
 | 🧠 Contexto | Quanto da conversa já ocupa a janela em que o Claude Code compacta (veja [Contexto](#contexto)) |
 | 👤 Pessoal / 💼 Corporativa | A conta do Claude que está ativa. Clique para ver os detalhes (veja [Conta ativa](#conta-ativa)) |
 
+## Personalizar
+
+Clique em **⚙️** no fim da faixa (ou digite `/cockpit`) e marque o que quer ver: Sessão, 5h, Semanal, Contexto e Conta.
+
+- A faixa muda na hora, e a escolha vale para as próximas sessões, em todos os ambientes do mesmo computador. Outras sessões abertas se ajustam em até 30 segundos.
+- A engrenagem fica sempre visível, mesmo com tudo oculto. **Mostrar tudo** volta ao padrão.
+- Com a Conta oculta, o Cockpit deixa de consultá-la.
+
 ## Onde funciona
 
 O Claude Cockpit funciona em todos os lugares onde você usa o Claude Code:
@@ -68,15 +77,13 @@ Em todos eles o painel é **responsivo**: ele se ajusta à largura da janela, en
 
 ## Layout responsivo
 
-A barra se adapta à largura disponível. Os limites abaixo valem para o terminal; no app desktop e no VS Code o layout quebra sozinho.
+A barra se adapta à largura disponível:
 
-- **Cerca de 108 colunas ou mais:** tudo em uma linha.
-- **De cerca de 74 a 107 colunas:** duas linhas (limites em cima; sessão, contexto e conta embaixo).
-- **Menos que isso:** um item por linha.
+- **Com espaço:** tudo em uma linha.
+- **Sem espaço:** cada item vira um bloco, com o título em cima e o dado embaixo.
+- **Terminal muito estreito:** um item por linha.
 
-(Os números já descontam o espaço do nome da conta, 18 colunas.)
-
-Os blocos nunca se partem no meio, e tudo fica centralizado, com o mesmo espaço entre os itens. Os rótulos e os percentuais ficam em negrito. No app desktop e no VS Code, que não informam a largura real em colunas, os itens simplesmente quebram conforme o espaço: uma linha quando cabe, duas quando não.
+A troca é automática e considera só os itens visíveis: ao ocultar algum, a linha única volta a caber em janelas menores. No VS Code, os blocos que não couberem passam inteiros para a linha de baixo. No app desktop, que não informa uma largura confiável, os itens apenas quebram conforme o espaço.
 
 ## Cores
 
