@@ -1,6 +1,6 @@
 {
-  "name": "claude-cockpit",
-  "displayName": "Claude Cockpit",
+  "name": "gnz-cockpit",
+  "displayName": "GNZ Cockpit",
   "description": "Limites, contexto e conta do Claude Code, sempre acima do prompt.",
   "version": "0.4.0",
   "publisher": "barbaragianazi",
@@ -17,7 +17,7 @@
   "galleryBanner": { "color": "#121314", "theme": "dark" },
   "engines": { "vscode": "^1.94.0" },
   "categories": ["Other"],
-  "keywords": ["claude", "claude code", "cockpit", "limites", "contexto"],
+  "keywords": ["gnz", "claude", "claude code", "cockpit", "limites", "contexto"],
   "extensionKind": ["workspace"],
   "main": "./extension.js",
   "activationEvents": ["onStartupFinished"],
@@ -27,9 +27,9 @@
   },
   "contributes": {
     "commands": [
-      { "command": "claudeCockpit.install", "category": "Claude Cockpit", "title": "Instalar no Claude Code" },
-      { "command": "claudeCockpit.update", "category": "Claude Cockpit", "title": "Atualizar" },
-      { "command": "claudeCockpit.remove", "category": "Claude Cockpit", "title": "Remover do Claude Code" }
+      { "command": "gnzCockpit.install", "category": "GNZ Cockpit", "title": "Instalar no Claude Code" },
+      { "command": "gnzCockpit.update", "category": "GNZ Cockpit", "title": "Atualizar" },
+      { "command": "gnzCockpit.remove", "category": "GNZ Cockpit", "title": "Remover do Claude Code" }
     ]
   },
   "scripts": {
