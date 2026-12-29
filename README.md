@@ -61,11 +61,12 @@ Na imagem do topo, a faixa em uma linha: azul para uso tranquilo e amarelo para 
 
 ## Personalizar
 
-Clique em **⚙️** no fim da faixa (ou digite `/cockpit`) para abrir o painel lateral. Outro clique fecha. Ele tem três blocos:
+Clique em **⚙️** no fim da faixa (ou digite `/cockpit`) para abrir o painel lateral. Outro clique fecha. Ele tem quatro blocos:
 
 - **Itens exibidos:** marque o que quer ver na faixa: Sessão, 5h, Semanal, Contexto e Conta.
 - **Contexto:** o uso em tokens e o botão **Compactar agora** (veja [Contexto](#contexto)).
 - **Tipo de conta:** os detalhes da conta e como trocar (veja [Conta ativa](#conta-ativa)).
+- **Sobre o Cockpit:** a versão instalada, a data e o botão **Página do projeto**, para abrir uma issue com dúvidas, sugestões ou problemas.
 
 Sobre os itens exibidos:
 

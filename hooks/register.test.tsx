@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { RELEASED, REPOSITORY, VERSION } from './version'
+
 const PANE = {
   plugin: 'cockpit',
   component: 'Pane',
@@ -217,7 +219,7 @@ test('clicar em um item no painel oculta, mostra de novo e guarda a escolha', as
   await ui.unmount()
 })
 
-test('o painel único traz os três blocos, mesmo com itens ocultos na faixa', async ($, on) => {
+test('o painel único traz os quatro blocos, mesmo com itens ocultos na faixa', async ($, on) => {
   on('state.get', seed(work, false, ['contexto', 'conta']))
   on('clock.now', () => ({ value: NOW }))
   on('session.usage', plainUsage)
@@ -225,13 +227,41 @@ test('o painel único traz os três blocos, mesmo com itens ocultos na faixa', a
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
 
-    for (const title of [/^Itens exibidos$/, /^Contexto$/, /^Tipo de conta$/]) {
+    for (const title of [/^Itens exibidos$/, /^Contexto$/, /^Tipo de conta$/, /^Sobre o Cockpit$/]) {
       expect(await ui.find({ type: 'Text', text: title })).toBeTruthy()
     }
     expect(await ui.find({ type: 'Text', text: /110 mil de 1 milhão/ })).toBeTruthy()
     expect(await ui.find({ type: 'Text', text: /^Corporativa$/ })).toBeTruthy()
     await ui.unmount()
   }
+})
+
+test('o painel mostra a versão, a data e o botão que abre a página do projeto', async ($, on) => {
+  const opened: string[] = []
+
+  on('state.get', seed(work))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', plainUsage)
+  // O primeiro comando não existe neste sistema: vale o seguinte.
+  on('process.run', ((_: unknown, e: any) => {
+    const argv: string[] = e.argv ?? e.command
+    if (argv[0] === 'rundll32') throw new Error('ENOENT')
+    opened.push(argv.join(' '))
+
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  }) as any)
+
+  for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+
+    expect(await ui.find({ type: 'Text', text: `Versão ${VERSION}` })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: `· ${RELEASED}` })).toBeTruthy()
+    expect((await ui.findAll({ type: 'Svg' })).length).toBe(surface === 'terminal' ? 0 : 1)
+    await ui.press({ key: 'project' })
+    await ui.unmount()
+  }
+
+  expect(opened).toEqual(Array(3).fill(`xdg-open ${REPOSITORY}`))
 })
 
 test('sem espaço, cada item vira um bloco, com o título da conta', async ($, on) => {
@@ -299,7 +329,11 @@ test('no VS Code, a linha nunca quebra entre itens: cada um quebra por dentro', 
 
   expect(boxes[0]?.props.flexWrap).toBe('nowrap')
   // É o corte que esconde o título "Conta" na linha única.
-  expect(boxes[0]?.props.overflow).toBe('hidden')
+  const clip = boxes.filter(box => box.props.overflow === 'hidden')
+  expect(clip.length).toBe(1)
+  expect(clip[0]?.text).toMatch(/Conta/)
+  // A engrenagem fica fora dele: mais alta que o texto, ela deixaria o título aparecer.
+  expect(clip[0]?.text).not.toMatch(/⚙/)
   expect(boxes.filter(box => box.props.flexWrap === 'wrap' && box.props.flexShrink === 1).length).toBe(4)
   await ui.unmount()
 })

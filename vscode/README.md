@@ -31,6 +31,7 @@ Clique na engrenagem para abrir:
 - **Itens exibidos:** escolha o que aparece na faixa.
 - **Contexto:** veja os tokens usados e **compacte a conversa** com um clique.
 - **Tipo de conta:** confira o plano e o e-mail, que fica mascarado.
+- **Sobre o Cockpit:** veja a versão instalada e mande dúvidas ou sugestões pela página do projeto.
 
 ## Cabe em qualquer largura
 
