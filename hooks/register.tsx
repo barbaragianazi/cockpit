@@ -26,6 +26,7 @@ import { contextOf, detailsOf } from './context'
 import { colorFor, formatDuration, formatTokens, solid } from './format'
 import { ITEMS, layoutFor, parseHidden, toggled } from './items'
 import type { Measure } from './items'
+import { BROWSERS, GITHUB_ICON, RELEASED, REPOSITORY, VERSION } from './version'
 import type { AccountState, CompactState, ItemId } from '../types'
 
 const tick = atom({ plugin: 'cockpit', key: 'tick' } as const, 0)
@@ -243,6 +244,21 @@ async function togglePane($: EngineInterface) {
 
   if (isShown) await $.ui.close({ id: PANE })
   else await openPane($)
+}
+
+/** Abre a página do projeto no navegador; se nenhum comando servir, mostra o endereço. */
+async function openProject($: EngineInterface) {
+  for (const command of BROWSERS) {
+    try {
+      const run = await $.process.run(command, { cwd: $.plugin.root, timeoutMs: 15_000 })
+
+      if (run.exitCode === 0) return
+    } catch {
+      // Este comando é de outro sistema.
+    }
+  }
+
+  $.ui.toast(`Página do projeto: ${REPOSITORY}`)
 }
 
 async function registerCommand($: EngineInterface) {
@@ -590,7 +606,8 @@ export const register: Register = on => {
     const found = await read($, account)
     const isRevealed = await read($, revealEmail)
     const now = await $.clock.now()
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Button, Text } = ui
     const isVscode = e.surface === 'vscode'
     const gap = e.surface === 'terminal' ? 0 : 0.5
     // O botão do VS Code tem altura fixa e as letras que descem (p, g) encostam na borda de
@@ -805,11 +822,27 @@ export const register: Register = on => {
       </Box>
     )
 
+    const aboutRows = (
+      <Box key="about-rows" flexDirection="column" gap={gap}>
+        <Box columnGap={1} flexWrap="wrap">
+          <Text>{`Versão ${VERSION}`}</Text>
+          <Text dimColor>{`· ${RELEASED}`}</Text>
+        </Box>
+        <Text dimColor>Dúvidas, sugestões ou problemas? Abra uma issue no GitHub.</Text>
+        <Box columnGap={1} alignItems="center">
+          {/* O terminal não desenha SVG. */}
+          {'Svg' in ui && <ui.Svg source={GITHUB_ICON} alt="GitHub" width={16} height={16} />}
+          <Button key="project" label={caption('Página do projeto')} onPress={() => openProject($)} />
+        </Box>
+      </Box>
+    )
+
     return (
       <Box flexDirection="column" gap={isVscode ? 1.8 : 1} padding={1}>
         {section('items', 'Itens exibidos', itemRows)}
         {section('context', 'Contexto', [usageRows, compactRows])}
         {section('account', 'Tipo de conta', [identityRows, switchRows, refreshRow])}
+        {section('about', 'Sobre o Cockpit', aboutRows)}
       </Box>
     )
   })

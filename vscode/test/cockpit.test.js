@@ -1,6 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
 
@@ -9,6 +10,15 @@ const cockpit = require('../lib/cockpit')
 const ID = 'cockpit@barbaragianazi-mods'
 const ok = stdout => ({ ok: true, isMissing: false, stdout, stderr: '' })
 const list = plugins => async () => ok(JSON.stringify(plugins))
+
+test('a versão é a mesma no Cockpit, na extensão, no painel e nas novidades', () => {
+  const read = file => fs.readFileSync(path.join(__dirname, '..', '..', file), 'utf8')
+  const { version } = JSON.parse(read('vscode/package.json'))
+
+  assert.equal(JSON.parse(read('.claude-plugin/plugin.json')).version, version)
+  assert.equal(/VERSION = '([^']+)'/.exec(read('hooks/version.ts'))?.[1], version)
+  assert.equal(/^## (\S+)/m.exec(read('vscode/CHANGELOG.md'))?.[1], version)
+})
 
 test('commandIn: usa o executável da extensão e, sem ele, o do PATH', () => {
   const file = path.join('ext', 'resources', 'native-binary', 'claude')
