@@ -1,5 +1,10 @@
 # Novidades
 
+## 0.4.2
+
+- **Visual novo do Claude Code no VS Code:** a faixa não mostra mais um pedaço da palavra "Conta" acima do nome da conta.
+- **Tempos mais limpos:** horas e dias exatos aparecem como `4h` e `4d`, sem `4h00` nem `4d0h`.
+
 ## 0.4.1
 
 - **Página mais clara:** passo a passo de instalação com imagens e como deixar a atualização automática ligada.

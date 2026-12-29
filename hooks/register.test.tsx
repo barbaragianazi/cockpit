@@ -299,7 +299,11 @@ test('no VS Code, a linha nunca quebra entre itens: cada um quebra por dentro', 
 
   expect(boxes[0]?.props.flexWrap).toBe('nowrap')
   // É o corte que esconde o título "Conta" na linha única.
-  expect(boxes[0]?.props.overflow).toBe('hidden')
+  const clip = boxes.filter(box => box.props.overflow === 'hidden')
+  expect(clip.length).toBe(1)
+  expect(clip[0]?.text).toMatch(/Conta/)
+  // A engrenagem fica fora dele: mais alta que o texto, ela deixaria o título aparecer.
+  expect(clip[0]?.text).not.toMatch(/⚙/)
   expect(boxes.filter(box => box.props.flexWrap === 'wrap' && box.props.flexShrink === 1).length).toBe(4)
   await ui.unmount()
 })

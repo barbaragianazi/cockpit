@@ -510,24 +510,37 @@ export const register: Register = on => {
           width="100%"
           flexWrap="nowrap"
           justifyContent="center"
-          alignItems="flex-end"
+          alignItems="center"
           columnGap={1.2}
-          overflow="hidden"
         >
-          {items.map(({ id, icon, label, node }) => fluid(id, icon, label, node))}
-          {/* "Conta" fica acima da altura da caixa: na linha única a faixa o corta; quando os
-              vizinhos viram blocos, a faixa cresce e ele aparece. */}
-          {isOn('conta') && (
+          {/* A engrenagem fica fora do corte: no visual novo do Claude Code ela é mais alta que o
+              texto, e a sobra deixaria aparecer um pedaço do título "Conta". */}
+          {cells.length > 0 && (
             <Box
-              key="conta"
-              flexDirection="column"
-              justifyContent="flex-end"
-              alignItems="center"
-              flexShrink={0}
-              height={1.1}
+              key="items"
+              flexShrink={1}
+              flexWrap="nowrap"
+              justifyContent="center"
+              alignItems="flex-end"
+              columnGap={1.2}
+              overflow="hidden"
             >
-              {title('', 'Conta')}
-              {accountFull}
+              {items.map(({ id, icon, label, node }) => fluid(id, icon, label, node))}
+              {/* "Conta" fica acima da altura da caixa: na linha única a caixa o corta; quando os
+                  vizinhos viram blocos, a caixa cresce e ele aparece. */}
+              {isOn('conta') && (
+                <Box
+                  key="conta"
+                  flexDirection="column"
+                  justifyContent="flex-end"
+                  alignItems="center"
+                  flexShrink={0}
+                  height={1.1}
+                >
+                  {title('', 'Conta')}
+                  {accountFull}
+                </Box>
+              )}
             </Box>
           )}
           <Box key="settings" flexShrink={0}>

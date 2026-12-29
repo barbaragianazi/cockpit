@@ -8,6 +8,9 @@ test('formatDuration', () => {
   expect(formatDuration(198 * 60000)).toBe('3h18')
   expect(formatDuration(185 * 60000)).toBe('3h05')
   expect(formatDuration((5 * 1440 + 15 * 60) * 60000)).toBe('5d15h')
+  expect(formatDuration(240 * 60000)).toBe('4h')
+  expect(formatDuration(4 * 1440 * 60000)).toBe('4d')
+  expect(formatDuration((4 * 1440 + 30) * 60000)).toBe('4d')
   expect(formatDuration(-5000)).toBe('0m')
 })
 
